@@ -211,6 +211,7 @@ export interface PassengerBooking {
   status: "PENDING_PAYMENT" | "CONFIRMED" | "EXPIRED" | "CANCELLED";
   holdExpiresAt?: string;
   confirmedAt?: string;
+  tripSnapshot?: PassengerBookingTripSnapshot;
   createdAt: string;
   updatedAt: string;
 }
@@ -252,6 +253,87 @@ export async function createPassengerBooking(
       payload.message || "The booking could not be submitted. Please try again.",
       response.status,
       payload.code,
+    );
+  }
+
+  return payload.data;
+}
+
+
+export type PassengerBookingStatus =
+  | "PENDING_PAYMENT"
+  | "CONFIRMED"
+  | "EXPIRED"
+  | "CANCELLED";
+
+export interface PassengerBookingTripSnapshot {
+  operatorName?: string;
+  routeName: string;
+  busRegistration: string;
+  serviceDate: string;
+  boarding: {
+    locationId: string;
+    locationName: string;
+    city: string;
+    sequence: number;
+    departureAt: string;
+  };
+  dropping: {
+    locationId: string;
+    locationName: string;
+    city: string;
+    sequence: number;
+    arrivalAt: string;
+  };
+}
+
+export interface PassengerBookingListItem extends PassengerBooking {
+  tripSnapshot?: PassengerBookingTripSnapshot;
+}
+
+export interface PassengerBookingListResult {
+  items: PassengerBookingListItem[];
+  pagination: Pagination;
+}
+
+export async function getPassengerBookings(
+  params: {
+    page?: number;
+    limit?: number;
+    status?: PassengerBookingStatus;
+  } = {},
+  signal?: AbortSignal,
+): Promise<PassengerBookingListResult> {
+  const query = new URLSearchParams({
+    page: String(params.page ?? 1),
+    limit: String(params.limit ?? 4),
+  });
+  if (params.status) query.set("status", params.status);
+
+  return apiGet<PassengerBookingListResult>("/api/bookings/me?" + query.toString(), signal);
+}
+
+
+export async function getPassengerBooking(
+  bookingId: string,
+  signal?: AbortSignal,
+): Promise<PassengerBookingListItem> {
+  const response = await fetch(
+    API_BASE_URL + "/api/bookings/" + encodeURIComponent(bookingId),
+    {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+  );
+
+  const payload = (await response.json()) as ApiEnvelope<PassengerBookingListItem>;
+  if (!response.ok || !payload.success || payload.data === undefined) {
+    throw new PassengerApiError(
+      payload.message || "We could not load this booking.",
+      response.status,
     );
   }
 
