@@ -149,8 +149,25 @@ export interface OperatorScheduleTemplate {
   effectiveFrom: string;
   effectiveUntil?: string;
   status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+  createdBy: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface GenerateScheduleTripsResult {
+  templateId: string;
+  startDate: string;
+  endDate: string;
+  created: Array<{ serviceDate: string; tripId: string }>;
+  skipped: Array<{
+    serviceDate: string;
+    reason: "WEEKDAY_NOT_SCHEDULED" | "OUTSIDE_EFFECTIVE_PERIOD" | "ALREADY_EXISTS" | "BUS_CONFLICT";
+  }>;
+  summary: {
+    requestedDates: number;
+    created: number;
+    skipped: number;
+  };
 }
 
 export interface OperatorTrip {
@@ -252,7 +269,7 @@ export async function pauseOperatorSchedule(operatorId: string, templateId: stri
   return apiPost<OperatorScheduleTemplate>(operatorPath(operatorId, "schedule-templates") + "/" + encodeURIComponent(templateId) + "/pause");
 }
 export async function generateScheduleTrips(operatorId: string, templateId: string, input: { startDate: string; endDate: string }) {
-  return apiPost<unknown>(operatorPath(operatorId, "schedule-templates") + "/" + encodeURIComponent(templateId) + "/generate", input);
+  return apiPost<GenerateScheduleTripsResult>(operatorPath(operatorId, "schedule-templates") + "/" + encodeURIComponent(templateId) + "/generate", input);
 }
 
 export async function listOperatorTrips(operatorId: string, params: Record<string, string | number | undefined> = {}, signal?: AbortSignal) {

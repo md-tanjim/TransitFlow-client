@@ -3,7 +3,7 @@
 **Created:** 2026-12-10  
 **Scope:** Frontend coverage for backend functionality implemented through Phase 6.4. Phase 7 (payments, ticket generation and cancellation) is explicitly out of scope.
 
-**Execution status:** FE-0 through FE-7 implemented. Real email verification delivery remains blocked on provider configuration. See Section 9 for verified status and next work.
+**Execution status:** FE-0 through FE-8 implemented. Real email verification delivery remains blocked on provider configuration. See Section 9 for verified status and next work.
 
 ## 1. Current frontend baseline
 
@@ -399,7 +399,30 @@ Admin location list supports search, city, district, division, type, status (ACT
 - HTTP smoke checks for the route list, create and detail pages returned 200. No dedicated route database integration suite exists in the current backend test directory. No authenticated browser walkthrough was performed; page HTTP responses do not validate live client interactions.
 - No backend source or database changes for FE-7. No commits were made; unrelated backend worktree changes were preserved.
 
+### FE-8 — Schedule Templates and Trip Generation
+
+**Implemented.**
+- Added `/operator/[operatorId]/schedules`: operator-scoped template list with name search, ACTIVE / PAUSED / ARCHIVED status, route and bus filters, pagination, loading/empty/error/retry states, and route/bus labels.
+- Added `/operator/[operatorId]/schedules/new`: create form for a schedule name, active company route and bus, ISO weekdays (Monday = 1 through Sunday = 7), 24-hour departure time, and inclusive effective date range.
+- Added `/operator/[operatorId]/schedules/[templateId]`: template detail with route/bus metadata, weekly recurrence, Asia/Dhaka timezone, effective period, and lifecycle actions.
+- Owner/Manager can create and update templates, pause ACTIVE templates, resume PAUSED templates, archive ACTIVE/PAUSED templates, and generate dated Trips. Counter Agent can view/list schedule templates only. Archived templates are terminal and cannot be edited or resumed.
+- Schedule departure times are fixed to `Asia/Dhaka`; the client does not send a timezone or client-managed status on create. The date and time fields use the backend’s date-only and `HH:mm` constraints. The route and bus must belong to the selected operator and be ACTIVE when first assigned. When either assignment changes, both references must be active; unchanged existing inactive references can remain linked while other fields are updated.
+- Added explicit generation range selection and client-side validation for future Bangladesh dates, inclusive ranges up to 90 calendar days. The backend remains authoritative. The result view reports created Trips and skipped dates with the server’s exact reasons: `WEEKDAY_NOT_SCHEDULED`, `OUTSIDE_EFFECTIVE_PERIOD`, `ALREADY_EXISTS` and `BUS_CONFLICT`.
+- Generation makes dated Trips, not merely more template records. The detail UI explains that Trips snapshot their route, bus, seat layout and fare data when created. No Phase 7 payment, cash settlement, ticket or confirmation actions were introduced.
+- Added Schedule navigation for all active operator membership roles and dashboard links. API response typing now includes creator metadata and the complete generation-result shape.
+- No backend source changes or new dependencies.
+
+### FE-8 validation
+- Frontend TypeScript typecheck: passed.
+- Frontend ESLint: passed with no warnings.
+- Next.js production build: passed; route table includes `/operator/[operatorId]/schedules`, `/schedules/new` and `/schedules/[templateId]`.
+- Backend TypeScript build: passed.
+- Backend schedule validation suite: 7/7 passed, including ISO weekday, date/time format, update lifecycle and 90-day generation-range validation.
+- Existing isolated backend `test/schedule-trips.integration.test.ts`: 17/17 passed. Coverage includes role/company authorization, active company-scoped route/bus references, create/list/detail, update/pause/resume/archive, date-to-Dhaka-time generation, idempotency, per-date bus-conflict skips, snapshot immutability, and trip scheduling conflict boundaries. The test uses dedicated `transitflow_schedules_trips_test`, drops it after execution and verifies production database collection counts remain unchanged.
+- HTTP smoke checks for schedule list, create and detail routes returned 200. No authenticated browser walkthrough was performed; these route responses do not validate every live client interaction.
+- Frontend and backend `git diff --check`: passed. No backend source changes or commits were made; existing unrelated backend work was preserved.
+
 ### Remaining frontend work
 1. Configure a real Better Auth email verification sender/provider and test sign-up → email verification → invitation acceptance end to end. This requires provider credentials/configuration; do not weaken emailVerified enforcement.
-2. FE-8 onward: schedule templates/trip generation, trips, bookings/counter operations, team and invitations.
+2. FE-9: Trip operations for generated and manually created dated Trips. FE-10: booking operations and counter booking holds. FE-11: team and invitation management.
 3. Complete cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.
