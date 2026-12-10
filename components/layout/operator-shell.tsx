@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BusFront, CalendarClock, ClipboardList, LayoutDashboard, Route as RouteIcon } from "lucide-react";
+import { BusFront, CalendarClock, ClipboardList, LayoutDashboard, Route as RouteIcon, Ticket } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { RequireGlobalRole } from "@/components/auth/require-global-role";
@@ -65,6 +65,7 @@ function OperatorShellContent({
     { href: prefix + "/routes", label: "Routes", icon: RouteIcon, permission: "route:read" },
     { href: prefix + "/schedules", label: "Schedules", icon: CalendarClock, permission: "schedule:read" },
     { href: prefix + "/trips", label: "Trips", icon: ClipboardList, permission: "trip:read" },
+    { href: prefix + "/bookings", label: "Bookings", icon: Ticket, permission: "booking:read" },
   ];
   const navItems: NavItem[] = membership
     ? candidates.filter((item) => !item.permission || hasOperatorPermission(membership.role, item.permission))

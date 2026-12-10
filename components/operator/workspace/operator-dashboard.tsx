@@ -196,7 +196,7 @@ export default function OperatorDashboard() {
       <div className="mt-8 rounded-lg border border-dashed border-border p-4 sm:p-5">
         <h2 className="text-sm font-semibold text-foreground">Operational setup</h2>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          Maintain the company fleet, ordered routes and recurring departure schedules, then review generated departures or create individual trips. Booking and team administration will follow in later stages.
+          Maintain the company fleet, ordered routes and recurring departure schedules, then review generated departures, create individual trips and manage online or counter booking holds. Team administration will follow in a later stage.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={"/operator/" + encodeURIComponent(membership.operatorId) + "/buses"} className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-muted">
@@ -210,6 +210,12 @@ export default function OperatorDashboard() {
           </Link>
           <Link href={"/operator/" + encodeURIComponent(membership.operatorId) + "/trips"} className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-muted">
             {membership.role === "COUNTER_AGENT" ? "View trips" : "Manage trips"}
+          </Link>
+          <Link href={"/operator/" + encodeURIComponent(membership.operatorId) + "/bookings"} className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-muted">
+            View bookings
+          </Link>
+          <Link href={"/operator/" + encodeURIComponent(membership.operatorId) + "/bookings/new"} className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90">
+            Create counter booking
           </Link>
         </div>
       </div>

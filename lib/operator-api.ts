@@ -234,6 +234,38 @@ export interface OperatorTrip {
   updatedAt: string;
 }
 
+export interface OperatorBookingSeat {
+  seatId: string;
+  seatLabel: string;
+  seatCategory: "STANDARD" | "PREMIUM" | "SLEEPER";
+  travellerName: string;
+  travellerPhone: string;
+  baseFarePaisa: number;
+  categoryAdjustmentPaisa: number;
+  totalFarePaisa: number;
+}
+
+export interface OperatorBookingTripSnapshot {
+  operatorName?: string;
+  routeName: string;
+  busRegistration: string;
+  serviceDate: string;
+  boarding: {
+    locationId: string;
+    locationName: string;
+    city: string;
+    sequence: number;
+    departureAt: string;
+  };
+  dropping: {
+    locationId: string;
+    locationName: string;
+    city: string;
+    sequence: number;
+    arrivalAt: string;
+  };
+}
+
 export interface OperatorBooking {
   id: string;
   tripId: string;
@@ -242,20 +274,28 @@ export interface OperatorBooking {
   salesChannel: "ONLINE" | "COUNTER";
   originLocationId: string;
   destinationLocationId: string;
-  seats: Array<{
-    seatId: string;
-    seatLabel: string;
-    seatCategory: "STANDARD" | "PREMIUM" | "SLEEPER";
-    travellerName: string;
-    travellerPhone: string;
-    totalFarePaisa: number;
-  }>;
+  fromSequence: number;
+  toSequence: number;
+  seats: OperatorBookingSeat[];
   currency: "BDT";
   totalAmountPaisa: number;
   status: "PENDING_PAYMENT" | "CONFIRMED" | "EXPIRED" | "CANCELLED";
   holdExpiresAt?: string;
+  confirmedAt?: string;
+  tripSnapshot?: OperatorBookingTripSnapshot;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CreateCounterBookingInput {
+  tripId: string;
+  originLocationId: string;
+  destinationLocationId: string;
+  seats: Array<{
+    seatId: string;
+    travellerName: string;
+    travellerPhone: string;
+  }>;
 }
 
 export interface Paginated<T> {
@@ -341,7 +381,10 @@ export async function cancelOperatorTrip(operatorId: string, tripId: string, rea
 export async function listOperatorBookings(operatorId: string, params: Record<string, string | number | undefined> = {}, signal?: AbortSignal) {
   return apiGet<Paginated<OperatorBooking>>(operatorPath(operatorId, "bookings") + buildQuery(params), signal);
 }
-export async function createCounterBooking(operatorId: string, input: unknown) {
+export async function createCounterBooking(
+  operatorId: string,
+  input: CreateCounterBookingInput,
+) {
   return apiPost<OperatorBooking>(operatorPath(operatorId, "bookings"), input);
 }
 export async function getOperatorBooking(operatorId: string, bookingId: string, signal?: AbortSignal) {

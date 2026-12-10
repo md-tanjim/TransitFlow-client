@@ -442,7 +442,28 @@ Admin location list supports search, city, district, division, type, status (ACT
 - HTTP smoke checks for trip list, create and detail routes returned 200. No authenticated browser walkthrough was performed; these checks do not validate live client interactions.
 - Frontend and backend `git diff --check`: passed. No backend source changes or commits were made.
 
+### FE-10 — Operator Booking Operations and Counter Booking Holds
+
+**Implemented.**
+- Added `/operator/[operatorId]/bookings`: operator-scoped paginated list with booking status and sales-channel filters. Rows display journey snapshots when available, booking reference, seats, channel, total and creation time. The backend list contract does not expose free-text or date filters, so the UI does not send unsupported query parameters.
+- Added `/operator/[operatorId]/bookings/[bookingId]`: booking detail, traveller/seat lines, per-seat fares, total, booking metadata and hold expiry. The detail endpoint returns the booking without an embedded Trip snapshot, so the page separately fetches the associated Trip through the company-scoped Trip API to show route and stop details.
+- Added `/operator/[operatorId]/bookings/new`: counter booking creation. It loads upcoming SCHEDULED Trips belonging to the selected operator, offers enabled directional fare pairs with future boarding times, retrieves seat availability for the selected Trip and journey, displays seat availability, and collects traveller name and phone per selected seat.
+- Added typed booking seat/fare details, optional Trip snapshot enrichment and `CreateCounterBookingInput` to the frontend operator API client.
+- Added Bookings navigation to OperatorShell and links from the operator dashboard.
+- Owner, Manager and Counter Agent can access booking read/create according to the existing backend `booking:read` and `booking:create` permission matrix. Backend membership middleware and permissions remain authoritative.
+- Counter booking creation produces a temporary `PENDING_PAYMENT` hold. The UI displays its expiry and clearly states that the hold does not record cash collection or confirm payment. Payment settlement, confirmation, cancellation, refunds and ticket issuance remain out of scope.
+- Seat contention is handled using the backend `SEAT_UNAVAILABLE` response code; availability is refreshed so the agent can review and select again.
+- No backend source changes, database mutations, new dependencies or commits. Existing backend worktree modifications were preserved.
+
+### FE-10 validation
+- Frontend TypeScript typecheck: passed.
+- Frontend ESLint: passed with no warnings.
+- Next.js production build: passed; route table includes `/operator/[operatorId]/bookings`, `/bookings/new` and `/bookings/[bookingId]` under the operator route segment.
+- HTTP smoke checks: all three frontend routes returned 200; backend health returned 200; unauthenticated operator bookings API returned 401.
+- No authenticated browser walkthrough or live counter-hold creation was performed. The existing Phase 6.4 booking/inventory integration tests remain the backend verification; they were not rerun because FE-10 made no backend source changes.
+- No commits. Existing unrelated backend modifications were preserved.
+
 ### Remaining frontend work
 1. Configure a real Better Auth email verification sender/provider and test sign-up → email verification → invitation acceptance end to end. This requires provider credentials/configuration; do not weaken emailVerified enforcement.
-2. FE-10: booking operations and counter booking holds. FE-11: team and invitation management.
+2. FE-11: Operator Team and Invitation Management.
 3. Complete cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.
