@@ -1,0 +1,286 @@
+import { apiGet, apiPost, apiPatch, apiDelete, buildQuery } from "@/lib/api-client";
+import type { Pagination } from "@/lib/passenger-api";
+
+export type OperatorMembershipRole =
+  | "OPERATOR_OWNER"
+  | "OPERATOR_MANAGER"
+  | "COUNTER_AGENT";
+
+export interface MyOperatorMembership {
+  membershipId: string;
+  operatorId: string;
+  role: OperatorMembershipRole;
+  status: "ACTIVE";
+  createdAt: string;
+  operator: {
+    id: string;
+    companyName: string;
+    registrationNumber: string;
+    status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
+    city: string;
+    area: string;
+  };
+}
+
+export async function getMyOperatorMemberships(signal?: AbortSignal) {
+  return apiGet<{ items: MyOperatorMembership[] }>(
+    "/api/operators/me/memberships",
+    signal,
+  );
+}
+
+export type OperatorPermission =
+  | "bus:read" | "bus:create" | "bus:update" | "bus:deactivate"
+  | "route:read" | "route:create" | "route:update" | "route:deactivate"
+  | "schedule:read" | "schedule:create" | "schedule:update"
+  | "schedule:pause" | "schedule:generate"
+  | "trip:read" | "trip:create" | "trip:update" | "trip:cancel"
+  | "booking:read" | "booking:create";
+
+const OWNER_MANAGER_PERMISSIONS: readonly OperatorPermission[] = [
+  "bus:read", "bus:create", "bus:update", "bus:deactivate",
+  "route:read", "route:create", "route:update", "route:deactivate",
+  "schedule:read", "schedule:create", "schedule:update", "schedule:pause", "schedule:generate",
+  "trip:read", "trip:create", "trip:update", "trip:cancel",
+  "booking:read", "booking:create",
+];
+
+const COUNTER_PERMISSIONS: readonly OperatorPermission[] = [
+  "bus:read", "route:read", "schedule:read", "trip:read",
+  "booking:read", "booking:create",
+];
+
+export function hasOperatorPermission(
+  role: OperatorMembershipRole,
+  permission: OperatorPermission,
+): boolean {
+  const permissions =
+    role === "COUNTER_AGENT"
+      ? COUNTER_PERMISSIONS
+      : OWNER_MANAGER_PERMISSIONS;
+  return permissions.includes(permission);
+}
+
+export interface OperatorBusSummary {
+  id: string;
+  registrationNumber: string;
+  displayName?: string;
+  vehicleType: "COACH" | "MINIBUS" | "DOUBLE_DECKER";
+  serviceType: "AC" | "NON_AC" | "MIXED";
+  status: "ACTIVE" | "MAINTENANCE" | "INACTIVE";
+  amenities: string[];
+  seatLayout: {
+    version: number;
+    canvasWidth: 1000;
+    canvasHeight: 1000;
+    seats: Array<{
+      id: string;
+      label: string;
+      category: "STANDARD" | "PREMIUM" | "SLEEPER";
+      position: { x: number; y: number; width: number; height: number; rotation?: number; level?: 1 | 2 };
+    }>;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OperatorRouteSummary {
+  id: string;
+  operatorId: string;
+  name: string;
+  originLocationId: string;
+  destinationLocationId: string;
+  stops: Array<{
+    locationId: string;
+    sequence: number;
+    arrivalOffsetMinutes: number;
+    departureOffsetMinutes: number;
+    boardingAllowed: boolean;
+    droppingAllowed: boolean;
+    location?: { name: string; city: string };
+  }>;
+  estimatedDurationMinutes: number;
+  status: "ACTIVE" | "INACTIVE";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OperatorScheduleTemplate {
+  id: string;
+  operatorId: string;
+  name: string;
+  routeId: string;
+  busId: string;
+  weekdays: number[];
+  departureTime: string;
+  timezone: "Asia/Dhaka";
+  effectiveFrom: string;
+  effectiveUntil?: string;
+  status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OperatorTrip {
+  id: string;
+  operatorId: string;
+  routeId: string;
+  busId: string;
+  serviceDate: string;
+  departureAt: string;
+  arrivalAt: string;
+  routeNameSnapshot: string;
+  busRegistrationSnapshot: string;
+  status: "SCHEDULED" | "CANCELLED" | "COMPLETED";
+  cancellationReason?: string;
+}
+
+export interface OperatorBooking {
+  id: string;
+  tripId: string;
+  operatorId: string;
+  createdByUserId: string;
+  salesChannel: "ONLINE" | "COUNTER";
+  originLocationId: string;
+  destinationLocationId: string;
+  seats: Array<{
+    seatId: string;
+    seatLabel: string;
+    seatCategory: "STANDARD" | "PREMIUM" | "SLEEPER";
+    travellerName: string;
+    travellerPhone: string;
+    totalFarePaisa: number;
+  }>;
+  currency: "BDT";
+  totalAmountPaisa: number;
+  status: "PENDING_PAYMENT" | "CONFIRMED" | "EXPIRED" | "CANCELLED";
+  holdExpiresAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Paginated<T> {
+  items: T[];
+  pagination: Pagination;
+}
+
+function operatorPath(operatorId: string, resource: string) {
+  return "/api/operators/" + encodeURIComponent(operatorId) + "/" + resource;
+}
+
+export async function listOperatorBuses(
+  operatorId: string,
+  params: Record<string, string | number | undefined> = {},
+  signal?: AbortSignal,
+) {
+  return apiGet<Paginated<OperatorBusSummary>>(operatorPath(operatorId, "buses") + buildQuery(params), signal);
+}
+export async function createOperatorBus(operatorId: string, input: unknown) {
+  return apiPost<OperatorBusSummary>(operatorPath(operatorId, "buses"), input);
+}
+export async function getOperatorBus(operatorId: string, busId: string, signal?: AbortSignal) {
+  return apiGet<OperatorBusSummary>(operatorPath(operatorId, "buses") + "/" + encodeURIComponent(busId), signal);
+}
+export async function updateOperatorBus(operatorId: string, busId: string, input: unknown) {
+  return apiPatch<OperatorBusSummary>(operatorPath(operatorId, "buses") + "/" + encodeURIComponent(busId), input);
+}
+export async function deactivateOperatorBus(operatorId: string, busId: string) {
+  return apiPost<OperatorBusSummary>(operatorPath(operatorId, "buses") + "/" + encodeURIComponent(busId) + "/deactivate");
+}
+
+export async function listOperatorRoutes(operatorId: string, params: Record<string, string | number | undefined> = {}, signal?: AbortSignal) {
+  return apiGet<Paginated<OperatorRouteSummary>>(operatorPath(operatorId, "routes") + buildQuery(params), signal);
+}
+export async function createOperatorRoute(operatorId: string, input: unknown) {
+  return apiPost<OperatorRouteSummary>(operatorPath(operatorId, "routes"), input);
+}
+export async function getOperatorRoute(operatorId: string, routeId: string, signal?: AbortSignal) {
+  return apiGet<OperatorRouteSummary>(operatorPath(operatorId, "routes") + "/" + encodeURIComponent(routeId), signal);
+}
+export async function updateOperatorRoute(operatorId: string, routeId: string, input: unknown) {
+  return apiPatch<OperatorRouteSummary>(operatorPath(operatorId, "routes") + "/" + encodeURIComponent(routeId), input);
+}
+export async function deactivateOperatorRoute(operatorId: string, routeId: string) {
+  return apiPost<OperatorRouteSummary>(operatorPath(operatorId, "routes") + "/" + encodeURIComponent(routeId) + "/deactivate");
+}
+
+export async function listOperatorSchedules(operatorId: string, params: Record<string, string | number | undefined> = {}, signal?: AbortSignal) {
+  return apiGet<Paginated<OperatorScheduleTemplate>>(operatorPath(operatorId, "schedule-templates") + buildQuery(params), signal);
+}
+export async function createOperatorSchedule(operatorId: string, input: unknown) {
+  return apiPost<OperatorScheduleTemplate>(operatorPath(operatorId, "schedule-templates"), input);
+}
+export async function getOperatorSchedule(operatorId: string, templateId: string, signal?: AbortSignal) {
+  return apiGet<OperatorScheduleTemplate>(operatorPath(operatorId, "schedule-templates") + "/" + encodeURIComponent(templateId), signal);
+}
+export async function updateOperatorSchedule(operatorId: string, templateId: string, input: unknown) {
+  return apiPatch<OperatorScheduleTemplate>(operatorPath(operatorId, "schedule-templates") + "/" + encodeURIComponent(templateId), input);
+}
+export async function pauseOperatorSchedule(operatorId: string, templateId: string) {
+  return apiPost<OperatorScheduleTemplate>(operatorPath(operatorId, "schedule-templates") + "/" + encodeURIComponent(templateId) + "/pause");
+}
+export async function generateScheduleTrips(operatorId: string, templateId: string, input: { startDate: string; endDate: string }) {
+  return apiPost<unknown>(operatorPath(operatorId, "schedule-templates") + "/" + encodeURIComponent(templateId) + "/generate", input);
+}
+
+export async function listOperatorTrips(operatorId: string, params: Record<string, string | number | undefined> = {}, signal?: AbortSignal) {
+  return apiGet<Paginated<OperatorTrip>>(operatorPath(operatorId, "trips") + buildQuery(params), signal);
+}
+export async function createOperatorTrip(operatorId: string, input: unknown) {
+  return apiPost<OperatorTrip>(operatorPath(operatorId, "trips"), input);
+}
+export async function getOperatorTrip(operatorId: string, tripId: string, signal?: AbortSignal) {
+  return apiGet<OperatorTrip>(operatorPath(operatorId, "trips") + "/" + encodeURIComponent(tripId), signal);
+}
+export async function completeOperatorTrip(operatorId: string, tripId: string) {
+  return apiPatch<OperatorTrip>(operatorPath(operatorId, "trips") + "/" + encodeURIComponent(tripId), { status: "COMPLETED" });
+}
+export async function cancelOperatorTrip(operatorId: string, tripId: string, reason: string) {
+  return apiPost<OperatorTrip>(operatorPath(operatorId, "trips") + "/" + encodeURIComponent(tripId) + "/cancel", { reason });
+}
+
+export async function listOperatorBookings(operatorId: string, params: Record<string, string | number | undefined> = {}, signal?: AbortSignal) {
+  return apiGet<Paginated<OperatorBooking>>(operatorPath(operatorId, "bookings") + buildQuery(params), signal);
+}
+export async function createCounterBooking(operatorId: string, input: unknown) {
+  return apiPost<OperatorBooking>(operatorPath(operatorId, "bookings"), input);
+}
+export async function getOperatorBooking(operatorId: string, bookingId: string, signal?: AbortSignal) {
+  return apiGet<OperatorBooking>(operatorPath(operatorId, "bookings") + "/" + encodeURIComponent(bookingId), signal);
+}
+
+export async function listOperatorStaff(operatorId: string, page = 1, limit = 20, signal?: AbortSignal) {
+  return apiGet<Paginated<{ id: string; name: string; email: string; role: OperatorMembershipRole; createdAt: string }>>(
+    operatorPath(operatorId, "staff") + buildQuery({ page, limit }),
+    signal,
+  );
+}
+export async function removeOperatorStaff(operatorId: string, userId: string) {
+  return apiDelete<{ id: string; name: string; email: string; role: OperatorMembershipRole; status: "REMOVED"; removedAt: string }>(
+    operatorPath(operatorId, "staff") + "/" + encodeURIComponent(userId),
+  );
+}
+
+export interface OperatorInvitation {
+  id: string;
+  operatorId: string;
+  email: string;
+  role: "OPERATOR_MANAGER" | "COUNTER_AGENT";
+  status: "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
+  invitedBy: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export async function listOperatorInvitations(operatorId: string, params: Record<string, string | number | undefined> = {}, signal?: AbortSignal) {
+  return apiGet<Paginated<OperatorInvitation>>(operatorPath(operatorId, "invitations") + buildQuery(params), signal);
+}
+export async function createOperatorInvitation(operatorId: string, input: { email: string; role: "OPERATOR_MANAGER" | "COUNTER_AGENT" }) {
+  return apiPost<OperatorInvitation & { token: string }>(operatorPath(operatorId, "invitations"), input);
+}
+export async function getOperatorInvitation(operatorId: string, invitationId: string, signal?: AbortSignal) {
+  return apiGet<OperatorInvitation>(operatorPath(operatorId, "invitations") + "/" + encodeURIComponent(invitationId), signal);
+}
+export async function revokeOperatorInvitation(operatorId: string, invitationId: string) {
+  return apiPost<OperatorInvitation>(operatorPath(operatorId, "invitations") + "/" + encodeURIComponent(invitationId) + "/revoke");
+}

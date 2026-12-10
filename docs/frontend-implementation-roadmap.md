@@ -3,6 +3,8 @@
 **Created:** 2026-12-10  
 **Scope:** Frontend coverage for backend functionality implemented through Phase 6.4. Phase 7 (payments, ticket generation and cancellation) is explicitly out of scope.
 
+**Execution status:** FE-0 shared foundation implemented; two of three FE-1 backend prerequisites implemented. See Section 9 for verified status and next work.
+
 ## 1. Current frontend baseline
 
 The following passenger-facing routes are already implemented and must remain functional:
@@ -227,3 +229,71 @@ acceptOperatorInvitation explicitly fails unless the stored Better Auth user has
 ## 8. Explicitly out of scope
 
 Phase 7 payment gateway integration, cash settlement, booking confirmation, digital ticket/QR generation, ticket validation, cancellation/refund workflows and payment history additions are not part of this roadmap. They begin only after the existing backend interfaces have working frontend coverage and the user approves Phase 7.
+
+## 9. Execution status (updated 2026-12-10)
+
+### FE-0 — Shared foundation
+
+**Foundation implemented; additional pages/components remain.**
+- Added lib/api-client.ts with credentialed fetch, JSON envelopes, typed ApiError, query serialization and abort support.
+- Added typed domain clients: lib/admin-api.ts, lib/operator-api.ts and lib/onboarding-api.ts. Existing passenger API retained.
+- Added RequireGlobalRole guard for PASSENGER / PLATFORM_ADMIN.
+- Added AdminShell and OperatorShell, route layouts at /admin/* and /operator/[operatorId]/*, and shared WorkspaceTopbar.
+- Operator shell fetches memberships for the current session, checks the requested operator ID against that list, and derives menu visibility from membership role/permission.
+- The navigation/shell is not a completed dashboard: no Admin or Operator page routes exist yet because their page.tsx files are not built. The operator workspace selector /operator also remains to be implemented.
+- A common DataTable/Form/Filter/ConfirmDialog component kit is still outstanding and will be built as needed while creating FE-2 onward.
+
+### FE-1 — Backend prerequisites
+
+| Prerequisite | Status | Verification |
+|---|---|---|
+| GET /api/operators/me/memberships | Implemented | Isolated integration suite: 3/3 passed |
+| Admin GET /api/admin/locations and GET /api/admin/locations/:locationId | Implemented | Existing location/route integration suite with new assertions: passed |
+| Better Auth email verification delivery | Blocked on provider configuration | No email provider or SMTP/API credentials are configured in the current environment |
+
+Membership endpoint returns only ACTIVE memberships for the authenticated PASSENGER session, plus a safe operator summary (company name, registration number, operator status, city and area). It does not accept user identity from query/body.
+
+Admin location list supports search, city, district, division, type, status (ACTIVE/INACTIVE), pagination and includes inactive records by default. Detail lookup can retrieve inactive records for reactivation. Public GET /api/locations remains active-only. Both endpoints are protected by the existing PLATFORM_ADMIN middleware.
+
+### Validation after FE-0 / API prerequisites
+
+- Backend TypeScript build: passed.
+- Backend default test suite: 291 total, 158 passed, 0 failed, 133 database-gated tests skipped.
+- New membership API isolated integration suite: 3/3 passed.
+- Location/route isolated integration suite (including admin list/detail access and inactive record assertions): 8/8 passed.
+- Combined isolated suites: 11/11 passed.
+- Frontend typecheck: passed.
+- Frontend ESLint: passed with no warnings after cleanup.
+- Frontend Next.js production build: passed.
+- git diff --check: passed.
+- Existing frontend dev server remains on port 3000 and backend on port 5000. Temporary test databases were dropped; test fixtures checked production database collection counts unchanged.
+
+### FE-2 — Admin Location Management
+
+**Implemented.**
+- Added `/admin/locations` with API-backed catalogue rows, search, city/district/division filters, type/status filters, pagination, loading/empty/error states and retry.
+- Added `/admin/locations/new` with the validated location form: slug, English/Bangla names, aliases, type, city, district, division, optional address and optional longitude/latitude.
+- Added `/admin/locations/[locationId]` with detail loading, edit, status display, deactivate confirmation and reactivation of inactive records.
+- Deactivation conflicts returned by the backend are shown to the admin. Active-route references are not bypassed.
+- All pages run inside the existing PLATFORM_ADMIN-only AdminShell and use the shared semantic theme tokens for light/dark support.
+- No sample location data was inserted and no backend changes were needed for this stage.
+
+**API limitation surfaced by the existing update contract:** the current PATCH schema supports optional values when supplied, but does not support clearing an existing `nameBangla`, `address` or `coordinates` value with `null`. The form prevents a blank edit from appearing to succeed when it cannot clear those stored values. Alias arrays can be cleared.
+
+### FE-2 validation
+
+- Frontend TypeScript typecheck: passed.
+- Frontend ESLint: passed with no warnings.
+- Next.js production build: passed; build output includes `/admin/locations`, `/admin/locations/new` and `/admin/locations/[locationId]`.
+- Frontend location route HTTP check: 200.
+- Backend health check: 200.
+- Anonymous request to the protected admin location list: 401, as expected.
+- Frontend and backend `git diff --check`: passed.
+- No commits made. Existing unrelated backend changes and FE-0/FE-1 work were preserved.
+
+### Remaining frontend work
+
+1. Configure a real email verification sender/provider and verify the invitation registration/verification/acceptance flow.
+2. Build the Admin overview and operator application queue/review pages.
+3. Build passenger operator application status and invitation preview/acceptance pages.
+4. Build the operator workspace selector (`/operator`) and dashboard pages; shell layouts alone do not expose these routes yet.
