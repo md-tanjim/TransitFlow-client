@@ -170,18 +170,68 @@ export interface GenerateScheduleTripsResult {
   };
 }
 
+export interface OperatorTripStopSnapshot {
+  locationId: string;
+  locationName: string;
+  city: string;
+  sequence: number;
+  arrivalAt: string;
+  departureAt: string;
+  boardingAllowed: boolean;
+  droppingAllowed: boolean;
+}
+
+export interface OperatorTripSeatLayoutSnapshot {
+  version: number;
+  canvasWidth: 1000;
+  canvasHeight: 1000;
+  seats: Array<{
+    id: string;
+    label: string;
+    category: "STANDARD" | "PREMIUM" | "SLEEPER";
+    position: {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      rotation?: number;
+      level?: 1 | 2;
+    };
+  }>;
+}
+
 export interface OperatorTrip {
   id: string;
   operatorId: string;
   routeId: string;
   busId: string;
+  scheduleTemplateId?: string;
   serviceDate: string;
   departureAt: string;
   arrivalAt: string;
+  originLocationId: string;
+  destinationLocationId: string;
   routeNameSnapshot: string;
   busRegistrationSnapshot: string;
+  stops: OperatorTripStopSnapshot[];
+  seatLayoutSnapshot: OperatorTripSeatLayoutSnapshot;
+  fareSnapshot: {
+    currency: "BDT";
+    fares: Array<{
+      fromLocationId: string;
+      toLocationId: string;
+      fromSequence: number;
+      toSequence: number;
+      amountPaisa: number;
+      enabled: boolean;
+    }>;
+    seatCategoryAdjustmentsPaisa: Partial<Record<"STANDARD" | "PREMIUM" | "SLEEPER", number>>;
+  };
   status: "SCHEDULED" | "CANCELLED" | "COMPLETED";
   cancellationReason?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface OperatorBooking {

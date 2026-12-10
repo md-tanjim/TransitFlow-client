@@ -208,7 +208,7 @@ function ApplicationForm({
       <div className="rounded-xl border border-border bg-muted/40 p-4">
         <h2 className="text-xs font-semibold text-foreground">What happens after submission?</h2>
         <p className="mt-1 text-[10px] leading-5 text-muted-foreground">
-          Your application starts as PENDING and is reviewed by a TransitFlow platform administrator. If approved, your account receives an OPERATOR_OWNER membership while your global account remains PASSENGER. You will continue using the same email and password to sign in.
+          Your application starts as PENDING and is reviewed by a TransitFlow platform administrator. If approved, your account receives an Operator Owner membership while your global account remains PASSENGER. You will continue using the same email and password to sign in.
         </p>
       </div>
 

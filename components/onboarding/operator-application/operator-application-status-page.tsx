@@ -41,7 +41,7 @@ function StatusMessage({ application }: { application: OperatorApplication }) {
     APPROVED: {
       icon: <CheckCircle2 className="size-5" />,
       title: "Your operator application is approved",
-      body: "TransitFlow created an active OPERATOR_OWNER membership for this business. Your global account remains PASSENGER and you continue using the same login credentials.",
+      body: "TransitFlow created an active Operator Owner membership for this business. Your global account remains PASSENGER and you continue using the same login credentials.",
       color: "text-status-success",
     },
     REJECTED: {

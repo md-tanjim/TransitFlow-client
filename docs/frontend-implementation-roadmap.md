@@ -3,7 +3,7 @@
 **Created:** 2026-12-10  
 **Scope:** Frontend coverage for backend functionality implemented through Phase 6.4. Phase 7 (payments, ticket generation and cancellation) is explicitly out of scope.
 
-**Execution status:** FE-0 through FE-8 implemented. Real email verification delivery remains blocked on provider configuration. See Section 9 for verified status and next work.
+**Execution status:** FE-0 through FE-9 implemented. Real email verification delivery remains blocked on provider configuration. See Section 9 for verified status and next work.
 
 ## 1. Current frontend baseline
 
@@ -422,7 +422,27 @@ Admin location list supports search, city, district, division, type, status (ACT
 - HTTP smoke checks for schedule list, create and detail routes returned 200. No authenticated browser walkthrough was performed; these route responses do not validate every live client interaction.
 - Frontend and backend `git diff --check`: passed. No backend source changes or commits were made; existing unrelated backend work was preserved.
 
+### FE-9 — Trip Operations
+
+**Implemented.**
+- Added `/operator/[operatorId]/trips`: operator-scoped paginated trip list with Bangladesh service-date range, status, route and bus filters. Each row uses the persisted route/bus name snapshots and identifies the source as Generated when `scheduleTemplateId` exists, otherwise Manual. The current list API does not expose free-text search, so the page does not invent a search query.
+- Added `/operator/[operatorId]/trips/new`: manual dated-trip creation using active route and bus records from the selected operator, service date and departure time. The client sends an explicit ISO 8601 `+06:00` offset and the backend verifies that the service date matches the Bangladesh-local departure date.
+- Added `/operator/[operatorId]/trips/[tripId]`: immutable trip detail showing snapshotted route/bus identity, departure/arrival, ordered stop times and boarding/drop-off flags, directional fare matrix, seat-layout snapshot and audit metadata.
+- Added the supported lifecycle actions only: Owner/Manager can mark a SCHEDULED trip COMPLETED or cancel it with a trimmed 3–500 character reason. Both transitions are terminal. Counter Agent can read trip data but cannot create, complete or cancel.
+- No route, bus, timestamp, stop, seat-layout or fare editing is offered after creation. Manual and generated Trips both use the same snapshot representation and bus overlap/turnaround constraints.
+- Added Trips navigation and dashboard shortcut. Expanded `OperatorTrip` typings to match the serialized backend response, including schedule source, stop snapshots, seat layout and fare snapshot.
+- No backend source changes, new dependencies or persistent data changes. Existing unrelated backend worktree modifications were preserved.
+
+### FE-9 validation
+- Frontend TypeScript typecheck: passed.
+- Frontend ESLint: passed with no warnings.
+- Next.js production build: passed; route table includes `/operator/[operatorId]/trips`, `/trips/new` and `/trips/[tripId]`.
+- Backend TypeScript build: passed; operator-trip validation suite: 6/6 passed.
+- Existing isolated `test/schedule-trips.integration.test.ts`: 17/17 passed, including manual creation, company scoping, role restrictions, snapshot immutability, one-way completion/cancellation, overlap/turnaround conflicts and concurrent same-bus assignment. The suite used `transitflow_schedules_trips_test`, dropped it, and verified production collection counts were unchanged.
+- HTTP smoke checks for trip list, create and detail routes returned 200. No authenticated browser walkthrough was performed; these checks do not validate live client interactions.
+- Frontend and backend `git diff --check`: passed. No backend source changes or commits were made.
+
 ### Remaining frontend work
 1. Configure a real Better Auth email verification sender/provider and test sign-up → email verification → invitation acceptance end to end. This requires provider credentials/configuration; do not weaken emailVerified enforcement.
-2. FE-9: Trip operations for generated and manually created dated Trips. FE-10: booking operations and counter booking holds. FE-11: team and invitation management.
+2. FE-10: booking operations and counter booking holds. FE-11: team and invitation management.
 3. Complete cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.
