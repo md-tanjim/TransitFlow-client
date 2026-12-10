@@ -63,6 +63,7 @@ export function hasOperatorPermission(
 
 export interface OperatorBusSummary {
   id: string;
+  operatorId: string;
   registrationNumber: string;
   displayName?: string;
   vehicleType: "COACH" | "MINIBUS" | "DOUBLE_DECKER";
@@ -80,6 +81,9 @@ export interface OperatorBusSummary {
       position: { x: number; y: number; width: number; height: number; rotation?: number; level?: 1 | 2 };
     }>;
   };
+  capacity: number;
+  notes?: string;
+  createdBy: string;
   createdAt: string;
   updatedAt: string;
 }

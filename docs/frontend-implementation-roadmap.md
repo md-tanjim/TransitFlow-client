@@ -3,7 +3,7 @@
 **Created:** 2026-12-10  
 **Scope:** Frontend coverage for backend functionality implemented through Phase 6.4. Phase 7 (payments, ticket generation and cancellation) is explicitly out of scope.
 
-**Execution status:** FE-0 through FE-5 implemented. Real email verification delivery remains blocked on provider configuration. See Section 9 for verified status and next work.
+**Execution status:** FE-0 through FE-6 implemented. Real email verification delivery remains blocked on provider configuration. See Section 9 for verified status and next work.
 
 ## 1. Current frontend baseline
 
@@ -103,6 +103,8 @@ The workspace selector must support multiple companies. It must not rely on a gl
 | /operator/[operatorId]/buses/[busId] | View/edit bus, status and seat layout; deactivate action | GET and PATCH /api/operators/:operatorId/buses/:busId; POST .../:busId/deactivate | Owner, Manager (write); Counter Agent (read) |
 
 The bus form must cover registration number, optional display name, vehicle type (COACH, MINIBUS, DOUBLE_DECKER), service type (AC, NON_AC, MIXED), amenities, notes and seat layout. The seat layout is a 1000×1000 logical canvas with 1–120 stable seat IDs, unique labels, categories (STANDARD, PREMIUM, SLEEPER) and positions. Build a visual seat-layout editor with a structured form fallback; never send client-computed capacity as an authoritative value.
+
+**FE-6 implementation:** `/operator/[operatorId]/buses` provides scoped search, status/vehicle/service filters and pagination; `/new` creates a bus; `/[busId]` shows details, edits records and changes status. Owner/Manager can create/update/deactivate/reactivate; Counter Agent can read only. Deactivation is a soft status change, and inactive records retain their unique registration number. The current PATCH contract cannot clear existing optional `displayName` or `notes` values.
 
 ### E. Operator Routes
 
@@ -344,7 +346,7 @@ Admin location list supports search, city, district, division, type, status (ACT
 - Added /operator/[operatorId]/dashboard: company overview with verified membership role, business status, registration number and area/city. Membership context is shared from OperatorShell to the dashboard.
 - Dashboard totals are derived from the pagination.total values of the existing buses, routes, schedule-template, trips and operator-bookings list APIs. Each metric loads independently; partial API failures are reported without fabricating values. The totals represent all returned records, not only active/upcoming/confirmed records.
 - Added a workspace entry to the signed-in passenger navbar and a workspace switch link to the operator topbar.
-- Until management pages are implemented, operator sidebar navigation exposes only the working Overview route; the dashboard explains the remaining module sequence instead of linking to non-existent pages.
+- FE-6 adds the Buses navigation item. The operator sidebar exposes only implemented Overview and Buses routes; later modules will be added as their screens are implemented.
 - Global account role remains PASSENGER. Workspace authorization still comes from the backend membership endpoint and company-scoped route middleware; no global operatorId or client-supplied role is introduced.
 - No backend source changes or new dependencies.
 
@@ -356,7 +358,26 @@ Admin location list supports search, city, district, division, type, status (ACT
 - Isolated backend membership integration: 3/3 passed, including PASSENGER-only access, active membership listing/safe summaries and resistance to a client-supplied userId. The suite used transitflow_my_memberships_test, drops it afterward, and verifies production user/operator/membership counts remain unchanged.
 - No backend files or database records were changed for FE-5. No commits were made.
 
+### FE-6 — Operator Fleet / Buses
+
+**Implemented.**
+- Added `/operator/[operatorId]/buses`: operator-scoped list with registration/display-name search, status (ACTIVE / MAINTENANCE / INACTIVE), vehicle type and service type filters, server-side pagination, loading/empty/error/retry states.
+- Added `/operator/[operatorId]/buses/new`: bus registration, optional display name, vehicle/service type, amenities, notes and seat layout creation.
+- Added `/operator/[operatorId]/buses/[busId]`: operator-scoped detail, seat layout preview, record metadata, edit, deactivate and reactivate actions.
+- Added a visual 1000×1000 seat layout editor with structured controls for stable ID, label, category, coordinates, dimensions, rotation and optional deck level. Supports up to 120 seats and validates uniqueness, allowed characters, dimensions and canvas bounds before submission. Seat count is not sent as an authoritative capacity; the backend derives it from the seat definitions.
+- Permissions are membership-scoped: Owner/Manager can create and update; Owner/Manager can deactivate via `bus:deactivate`; Counter Agent can list/read but cannot write. The shared operator sidebar shows Buses for all roles; create and mutation controls are hidden for Counter Agent.
+- Inactive buses remain visible and keep their registration number reserved. They must be reactivated through PATCH `{ status: "ACTIVE" }` before editing. Deactivation is soft, not deletion. Maintenance status is managed through the update form.
+- The existing update API cannot clear optional `displayName` or `notes` once saved. The form preserves this limitation and blocks blanking those existing fields rather than implying they were cleared.
+- No backend source changes or new dependencies.
+
+### FE-6 validation
+- Frontend TypeScript typecheck: passed.
+- Frontend ESLint: passed with no warnings.
+- Next.js production build: passed; route table includes `/operator/[operatorId]/buses`, `/operator/[operatorId]/buses/new` and `/operator/[operatorId]/buses/[busId]`.
+- Existing isolated backend operator bus integration suite: 9/9 passed, including authorization/role matrix, company scoping, search/filter/pagination, duplicate registration, seat layout versioning and deactivation/reactivation. Dedicated `transitflow_bus_test` was dropped and production user/operator/bus counts were verified unchanged.
+- No backend source or database changes for FE-6. No commits were made.
+
 ### Remaining frontend work
 1. Configure a real Better Auth email verification sender/provider and test sign-up → email verification → invitation acceptance end to end. This requires provider credentials/configuration; do not weaken emailVerified enforcement.
-2. FE-6 onward: operator fleet, routes/fares, schedules, trips, bookings and team modules.
+2. FE-7 onward: route/fare management, schedule templates, trips, bookings/counter operations, team and invitations.
 3. Complete cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.

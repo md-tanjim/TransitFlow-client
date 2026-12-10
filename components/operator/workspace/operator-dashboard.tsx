@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Building2, BusFront, CalendarDays, ClipboardList, Route as RouteIcon, Ticket } from "lucide-react";
 
@@ -193,10 +194,13 @@ export default function OperatorDashboard() {
       </div>
 
       <div className="mt-8 rounded-lg border border-dashed border-border p-4 sm:p-5">
-        <h2 className="text-sm font-semibold text-foreground">Workspace modules</h2>
+        <h2 className="text-sm font-semibold text-foreground">Fleet workspace</h2>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          Detailed management screens are being connected in stages. Fleet management is next, followed by routes and fares, schedules, trips, bookings, and team administration. The totals above are read from the existing operator APIs.
+          Bus records, vehicle classifications and seat layouts are managed in the fleet module. Route and fare management, schedules, trips, bookings and team administration will follow in later stages.
         </p>
+        <Link href={"/operator/" + encodeURIComponent(membership.operatorId) + "/buses"} className="mt-3 inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-muted">
+          {membership.role === "COUNTER_AGENT" ? "View buses" : "Manage buses"}
+        </Link>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard } from "lucide-react";
+import { BusFront, LayoutDashboard } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { RequireGlobalRole } from "@/components/auth/require-global-role";
@@ -11,11 +11,13 @@ import WorkspaceTopbar from "@/components/layout/workspace-topbar";
 import { ApiError } from "@/lib/api-client";
 import {
   getMyOperatorMemberships,
+  hasOperatorPermission,
   type MyOperatorMembership,
+  type OperatorPermission,
 } from "@/lib/operator-api";
 import { OperatorMembershipProvider } from "@/components/operator/workspace/operator-membership-context";
 
-type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
+type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; permission?: OperatorPermission };
 
 function OperatorShellContent({
   operatorId,
@@ -57,8 +59,12 @@ function OperatorShellContent({
   }, [operatorId]);
 
   const prefix = "/operator/" + encodeURIComponent(operatorId);
+  const candidates: NavItem[] = [
+    { href: prefix + "/dashboard", label: "Overview", icon: LayoutDashboard },
+    { href: prefix + "/buses", label: "Buses", icon: BusFront, permission: "bus:read" },
+  ];
   const navItems: NavItem[] = membership
-    ? [{ href: prefix + "/dashboard", label: "Overview", icon: LayoutDashboard }]
+    ? candidates.filter((item) => !item.permission || hasOperatorPermission(membership.role, item.permission))
     : [];
 
   if (loading) {
