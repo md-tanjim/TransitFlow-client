@@ -247,13 +247,13 @@ export default function GlobalNavbar() {
                   </Link>
                   {isPassengerAccount ? (
                     <Link
-                      href="/operator/application"
+                      href="/operator"
                       role="menuitem"
                       onClick={closeMenus}
                       className="flex min-h-10 items-center gap-2.5 px-4 text-xs text-muted-foreground transition hover:bg-background hover:text-foreground focus-visible:bg-background focus-visible:outline-none"
                     >
                       <Building2 className="size-3.5" />
-                      Operator application
+                      Operator workspace
                     </Link>
                   ) : null}
                   {signOutError ? (
@@ -377,12 +377,12 @@ export default function GlobalNavbar() {
             </Link>
             {isPassengerAccount ? (
               <Link
-                href="/operator/application"
+                href="/operator"
                 onClick={closeMenus}
-                className={mobileLinkClass(pathname.startsWith("/operator/"))}
+                className={mobileLinkClass(pathname === "/operator" || pathname.startsWith("/operator/"))}
               >
-                Operator application
-                {pathname.startsWith("/operator/") ? (
+                Operator workspace
+                {pathname === "/operator" || pathname.startsWith("/operator/") ? (
                   <span className="size-1.5 rounded-full bg-brand-teal" />
                 ) : null}
               </Link>

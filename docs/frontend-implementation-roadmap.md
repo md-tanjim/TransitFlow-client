@@ -3,7 +3,7 @@
 **Created:** 2026-12-10  
 **Scope:** Frontend coverage for backend functionality implemented through Phase 6.4. Phase 7 (payments, ticket generation and cancellation) is explicitly out of scope.
 
-**Execution status:** FE-0 shared foundation implemented; two of three FE-1 backend prerequisites implemented. See Section 9 for verified status and next work.
+**Execution status:** FE-0 through FE-5 implemented. Real email verification delivery remains blocked on provider configuration. See Section 9 for verified status and next work.
 
 ## 1. Current frontend baseline
 
@@ -89,7 +89,7 @@ Invitation acceptance is transactionally scoped to the target operator and requi
 
 | Proposed route | Page / UI | Backend contract | Access |
 |---|---|---|---|
-| /operator | Operator workspace selector; redirect directly if there is only one active membership | Requires new GET /api/operators/me/memberships endpoint | Authenticated user with active operator membership |
+| /operator | Session-scoped workspace selector; redirects directly when there is one active membership and lists company cards when there are multiple | GET /api/operators/me/memberships (implemented) | Authenticated PASSENGER; empty state links to application status and onboarding |
 | /operator/[operatorId]/dashboard | Company overview, operational module counts and shortcuts | Can initially derive counts from paginated module list responses; no aggregate dashboard endpoint exists | Active membership; module data respects permissions |
 
 The workspace selector must support multiple companies. It must not rely on a global user.operatorId or on a client-supplied role.
@@ -161,7 +161,7 @@ Build shared infrastructure before implementing individual workspace modules:
 - Domain clients: admin-api.ts, operator-api.ts, onboarding-api.ts; keep existing passenger-api.ts.
 - Auth/route guards: global role guard and an operator-context loader; the URL operatorId is checked through the backend on each request.
 - AdminShell: admin sidebar, topbar, breadcrumbs and page container.
-- OperatorShell: company switcher, operator sidebar, topbar, breadcrumbs and permission-aware navigation.
+- OperatorShell: verifies the requested operatorId against session-scoped active memberships, provides the shared topbar/footer and role-aware navigation. The /operator selector handles company discovery and switching.
 - Shared components: PageHeader, DataTable, FilterBar, Pagination, StatusBadge, FormSection, ConfirmDialog, EmptyState, ErrorState, LoadingSkeleton, PermissionDenied, and NoOperatorMembership.
 - Forms should mirror backend Zod validation for early feedback, but server validation remains authoritative.
 - Use semantic CSS tokens only; all new pages must support both light and dark themes.
@@ -173,10 +173,10 @@ Do not build one dashboard per operator role. Build one shared Operator Workspac
 
 These are real gaps observed in the current backend and should be addressed before dependent pages are implemented.
 
-### Required before Operator Workspace
+### Required before Operator Workspace — resolved
 
-**Add GET /api/operators/me/memberships.**  
-There is currently no endpoint that lists the authenticated user's active operator memberships. The backend has a membership middleware for a known URL operatorId, but that does not help a user discover which companies they belong to. The user can belong to multiple operators. Add an authenticated endpoint returning active membership IDs, roles/status, and safe operator summary fields (at minimum company name and operator status). Scope user identity from the Better Auth session; never accept a user ID from the client.
+**GET /api/operators/me/memberships is implemented.**
+The endpoint lists only the authenticated PASSENGER user's ACTIVE memberships, including membership role and safe operator summary fields (company name, registration number, operator status, city and area). User identity is read from the Better Auth session; the endpoint does not accept a user ID from query/body. The selector and OperatorShell now consume this contract.
 
 ### Required before complete Admin Location Management
 
@@ -240,7 +240,7 @@ Phase 7 payment gateway integration, cash settlement, booking confirmation, digi
 - Added RequireGlobalRole guard for PASSENGER / PLATFORM_ADMIN.
 - Added AdminShell and OperatorShell, route layouts at /admin/* and /operator/[operatorId]/*, and shared WorkspaceTopbar.
 - Operator shell fetches memberships for the current session, checks the requested operator ID against that list, and derives menu visibility from membership role/permission.
-- FE-3 now provides the Admin overview and operator application queue/detail pages. The OperatorShell is still infrastructure only; the operator workspace selector /operator and operator dashboard/module pages remain to be implemented.
+- FE-3 provides the Admin overview and operator application queue/detail pages. FE-5 adds the /operator selector and /operator/[operatorId]/dashboard entry. The operator management modules remain staged for FE-6 onward.
 - A common DataTable/Form/Filter/ConfirmDialog component kit is still outstanding and will be built as needed while creating FE-2 onward.
 
 ### FE-1 — Backend prerequisites
@@ -337,9 +337,26 @@ Admin location list supports search, city, district, division, type, status (ACT
 - Frontend and backend `git diff --check`: passed.
 - No backend code changes or commits were made for FE-4. Existing unrelated backend worktree changes were preserved.
 
-### Remaining frontend work
+### FE-5 — Operator Workspace Selector and Dashboard
 
-1. Configure a real Better Auth email verification sender/provider and test sign-up → email verification → invitation acceptance end to end. This requires provider credentials/configuration; do not weaken `emailVerified` enforcement.
-2. FE-5: build the operator workspace selector (`/operator`) and operator dashboard entry page using the existing authenticated memberships endpoint.
-3. FE-6 onward: operator fleet, routes/fares, schedules, trips, bookings and team modules.
-4. Complete cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.
+**Implemented.**
+- Added /operator: authenticated PASSENGER-only workspace discovery using GET /api/operators/me/memberships. A single active membership redirects directly to its dashboard; multiple memberships render company cards with registration number, location, operator status and membership role. No active memberships show links to application status and operator onboarding.
+- Added /operator/[operatorId]/dashboard: company overview with verified membership role, business status, registration number and area/city. Membership context is shared from OperatorShell to the dashboard.
+- Dashboard totals are derived from the pagination.total values of the existing buses, routes, schedule-template, trips and operator-bookings list APIs. Each metric loads independently; partial API failures are reported without fabricating values. The totals represent all returned records, not only active/upcoming/confirmed records.
+- Added a workspace entry to the signed-in passenger navbar and a workspace switch link to the operator topbar.
+- Until management pages are implemented, operator sidebar navigation exposes only the working Overview route; the dashboard explains the remaining module sequence instead of linking to non-existent pages.
+- Global account role remains PASSENGER. Workspace authorization still comes from the backend membership endpoint and company-scoped route middleware; no global operatorId or client-supplied role is introduced.
+- No backend source changes or new dependencies.
+
+### FE-5 validation
+- Frontend TypeScript typecheck: passed.
+- Frontend ESLint: passed with no warnings.
+- Next.js production build: passed; route table includes /operator and /operator/[operatorId]/dashboard.
+- HTTP route checks for the selector and dashboard route: 200. Backend health: 200. Unauthenticated GET /api/operators/me/memberships: 401.
+- Isolated backend membership integration: 3/3 passed, including PASSENGER-only access, active membership listing/safe summaries and resistance to a client-supplied userId. The suite used transitflow_my_memberships_test, drops it afterward, and verifies production user/operator/membership counts remain unchanged.
+- No backend files or database records were changed for FE-5. No commits were made.
+
+### Remaining frontend work
+1. Configure a real Better Auth email verification sender/provider and test sign-up → email verification → invitation acceptance end to end. This requires provider credentials/configuration; do not weaken emailVerified enforcement.
+2. FE-6 onward: operator fleet, routes/fares, schedules, trips, bookings and team modules.
+3. Complete cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.

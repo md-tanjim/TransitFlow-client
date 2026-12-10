@@ -2,17 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BusFront,
-  CalendarDays,
-  ClipboardList,
-  LayoutDashboard,
-  ShieldCheck,
-  Ticket,
-  Users,
-  Route as RouteIcon,
-} from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { LayoutDashboard } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { RequireGlobalRole } from "@/components/auth/require-global-role";
 import GlobalFooter from "@/components/layout/global-footer";
@@ -20,12 +11,11 @@ import WorkspaceTopbar from "@/components/layout/workspace-topbar";
 import { ApiError } from "@/lib/api-client";
 import {
   getMyOperatorMemberships,
-  hasOperatorPermission,
   type MyOperatorMembership,
-  type OperatorPermission,
 } from "@/lib/operator-api";
+import { OperatorMembershipProvider } from "@/components/operator/workspace/operator-membership-context";
 
-type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; permission?: OperatorPermission; ownerOnly?: boolean };
+type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
 
 function OperatorShellContent({
   operatorId,
@@ -66,24 +56,10 @@ function OperatorShellContent({
     return () => controller.abort();
   }, [operatorId]);
 
-  const navItems = useMemo<NavItem[]>(() => {
-    if (!membership) return [];
-    const prefix = "/operator/" + encodeURIComponent(operatorId);
-    const candidates: NavItem[] = [
-      { href: prefix + "/dashboard", label: "Overview", icon: LayoutDashboard },
-      { href: prefix + "/buses", label: "Buses", icon: BusFront, permission: "bus:read" },
-      { href: prefix + "/routes", label: "Routes", icon: RouteIcon, permission: "route:read" },
-      { href: prefix + "/schedules", label: "Schedules", icon: CalendarDays, permission: "schedule:read" },
-      { href: prefix + "/trips", label: "Trips", icon: ClipboardList, permission: "trip:read" },
-      { href: prefix + "/bookings", label: "Bookings", icon: Ticket, permission: "booking:read" },
-      { href: prefix + "/team", label: "Team", icon: Users, ownerOnly: true },
-      { href: prefix + "/invitations", label: "Invitations", icon: ShieldCheck, ownerOnly: true },
-    ];
-    return candidates.filter((item) => {
-      if (item.ownerOnly) return membership.role === "OPERATOR_OWNER";
-      return !item.permission || hasOperatorPermission(membership.role, item.permission);
-    });
-  }, [membership, operatorId]);
+  const prefix = "/operator/" + encodeURIComponent(operatorId);
+  const navItems: NavItem[] = membership
+    ? [{ href: prefix + "/dashboard", label: "Overview", icon: LayoutDashboard }]
+    : [];
 
   if (loading) {
     return (
@@ -114,8 +90,12 @@ function OperatorShellContent({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <WorkspaceTopbar workspaceLabel={membership.operator.companyName} />
+    <OperatorMembershipProvider membership={membership}>
+      <div className="flex min-h-screen flex-col bg-background">
+        <WorkspaceTopbar
+          workspaceLabel={membership.operator.companyName}
+          showWorkspaceSwitcher
+        />
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 py-5 sm:px-6 lg:flex-row lg:gap-6 lg:py-7">
         <aside className="mb-5 shrink-0 lg:mb-0 lg:w-60">
           <div className="mb-4 hidden px-3 lg:block">
@@ -154,8 +134,9 @@ function OperatorShellContent({
           </div>
         </main>
       </div>
-      <GlobalFooter />
-    </div>
+        <GlobalFooter />
+      </div>
+    </OperatorMembershipProvider>
   );
 }
 

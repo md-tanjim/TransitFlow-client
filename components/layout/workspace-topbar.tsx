@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { BusFront, LogOut, Moon, Sun } from "lucide-react";
+import { ArrowLeftRight, BusFront, LogOut, Moon, Sun } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
 import { authClient } from "@/lib/auth-client";
@@ -14,8 +14,10 @@ const getServerSnapshot = () => false;
 
 export default function WorkspaceTopbar({
   workspaceLabel,
+  showWorkspaceSwitcher = false,
 }: {
   workspaceLabel: string;
+  showWorkspaceSwitcher?: boolean;
 }) {
   const router = useRouter();
   const { data: session } = authClient.useSession();
@@ -56,6 +58,17 @@ export default function WorkspaceTopbar({
 
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {signOutError ? <span role="alert" className="hidden max-w-64 text-[10px] text-status-danger md:inline">{signOutError}</span> : null}
+          {showWorkspaceSwitcher ? (
+            <Link
+              href="/operator"
+              aria-label="Switch operator workspace"
+              title="Switch operator workspace"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-border px-2.5 text-[11px] font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground sm:px-3"
+            >
+              <ArrowLeftRight className="size-3.5" />
+              <span className="hidden sm:inline">Workspaces</span>
+            </Link>
+          ) : null}
           <span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:block">
             {userName}
           </span>
