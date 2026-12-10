@@ -3,7 +3,7 @@
 **Created:** 2026-12-10  
 **Scope:** Frontend coverage for backend functionality implemented through Phase 6.4. Phase 7 (payments, ticket generation and cancellation) is explicitly out of scope.
 
-**Execution status:** FE-0 through FE-6 implemented. Real email verification delivery remains blocked on provider configuration. See Section 9 for verified status and next work.
+**Execution status:** FE-0 through FE-7 implemented. Real email verification delivery remains blocked on provider configuration. See Section 9 for verified status and next work.
 
 ## 1. Current frontend baseline
 
@@ -377,7 +377,29 @@ Admin location list supports search, city, district, division, type, status (ACT
 - Existing isolated backend operator bus integration suite: 9/9 passed, including authorization/role matrix, company scoping, search/filter/pagination, duplicate registration, seat layout versioning and deactivation/reactivation. Dedicated `transitflow_bus_test` was dropped and production user/operator/bus counts were verified unchanged.
 - No backend source or database changes for FE-6. No commits were made.
 
+### FE-7 — Operator Routes and Fare Management
+
+**Implemented.**
+- Added `/operator/[operatorId]/routes`: operator-scoped list with name search, ACTIVE / INACTIVE status, origin/destination filters, pagination, loading/empty/error/retry states and stop/fare summaries.
+- Added `/operator/[operatorId]/routes/new`: route creation with an ordered stop builder. Stops use the active shared location catalogue, reject duplicate locations, support reordering/add/remove, enforce contiguous 1-based sequence, arrival/departure offsets, boarding/drop-off flags and a destination duration bound.
+- Added `/operator/[operatorId]/routes/[routeId]`: scoped route detail with stop timeline, timing offsets, boarding/drop-off flags, complete directional fare matrix, seat-category adjustments, metadata and status. Owner/Manager can edit, deactivate with confirmation and reactivate; Counter Agent is read-only.
+- Expanded the frontend route response type to match the backend serialization: nested origin/destination and stop locations, route fares with sequence and enabled state, seat-category adjustments, optional distance, lifecycle and audit fields.
+- Fare editing derives every valid forward pair from the current stop sequence and boarding/drop-off permissions. Every pair must have a positive BDT amount; the client converts BDT decimals into integer paisa before sending. Disabled fares remain represented with their amount, as required by backend validation. Seat-category adjustments are non-negative BDT inputs converted to paisa.
+- The editor loads all pages of the active public location catalogue rather than limiting route selection to the first 100 locations. Root origin/destination IDs remain server-derived from the first/last ordered stops.
+- Navigation and controls use the existing membership permission model: all active roles can read routes; only Owner/Manager can create/update/deactivate. Reactivation uses PATCH `{ status: "ACTIVE" }`; inactive routes must be reactivated before editing and all referenced locations must be active.
+- The current route update API cannot clear an existing optional `distanceKm`; the form preserves and explains that limitation rather than implying it can be removed.
+- No backend source changes or new dependencies.
+
+### FE-7 validation
+- Frontend TypeScript typecheck: passed.
+- Frontend ESLint: passed with no warnings.
+- Next.js production build: passed; route table includes `/operator/[operatorId]/routes`, `/routes/new` and `/routes/[routeId]`.
+- Backend TypeScript build passed.
+- Backend route-validation suite: 8/8 passed. Operator permission suite: 3/3 passed (combined 11/11), covering ordered stops/timing, origin/destination rules, duplicate locations, complete unique directional fare pairs, update matrix replacement, strict query/parameter validation, and Owner/Manager/Counter Agent permission boundaries.
+- HTTP smoke checks for the route list, create and detail pages returned 200. No dedicated route database integration suite exists in the current backend test directory. No authenticated browser walkthrough was performed; page HTTP responses do not validate live client interactions.
+- No backend source or database changes for FE-7. No commits were made; unrelated backend worktree changes were preserved.
+
 ### Remaining frontend work
 1. Configure a real Better Auth email verification sender/provider and test sign-up → email verification → invitation acceptance end to end. This requires provider credentials/configuration; do not weaken emailVerified enforcement.
-2. FE-7 onward: route/fare management, schedule templates, trips, bookings/counter operations, team and invitations.
+2. FE-8 onward: schedule templates/trip generation, trips, bookings/counter operations, team and invitations.
 3. Complete cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.

@@ -88,23 +88,51 @@ export interface OperatorBusSummary {
   updatedAt: string;
 }
 
+export interface OperatorRouteLocation {
+  id: string;
+  slug: string;
+  name: string;
+  nameBangla?: string;
+  city: string;
+  district: string;
+  division: string;
+  type: "BUS_TERMINAL" | "BUS_STOP";
+}
+
+export interface OperatorRouteStop {
+  locationId: string;
+  sequence: number;
+  arrivalOffsetMinutes: number;
+  departureOffsetMinutes: number;
+  boardingAllowed: boolean;
+  droppingAllowed: boolean;
+  location: OperatorRouteLocation;
+}
+
+export interface OperatorRouteFare {
+  fromLocationId: string;
+  toLocationId: string;
+  fromSequence: number;
+  toSequence: number;
+  amountPaisa: number;
+  enabled: boolean;
+}
+
 export interface OperatorRouteSummary {
   id: string;
   operatorId: string;
   name: string;
   originLocationId: string;
   destinationLocationId: string;
-  stops: Array<{
-    locationId: string;
-    sequence: number;
-    arrivalOffsetMinutes: number;
-    departureOffsetMinutes: number;
-    boardingAllowed: boolean;
-    droppingAllowed: boolean;
-    location?: { name: string; city: string };
-  }>;
+  origin: OperatorRouteLocation;
+  destination: OperatorRouteLocation;
+  stops: OperatorRouteStop[];
+  fares: OperatorRouteFare[];
+  seatCategoryAdjustmentsPaisa: Partial<Record<"STANDARD" | "PREMIUM" | "SLEEPER", number>>;
+  distanceKm?: number;
   estimatedDurationMinutes: number;
   status: "ACTIVE" | "INACTIVE";
+  createdBy: string;
   createdAt: string;
   updatedAt: string;
 }

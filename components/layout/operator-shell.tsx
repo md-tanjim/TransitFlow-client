@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BusFront, LayoutDashboard } from "lucide-react";
+import { BusFront, LayoutDashboard, Route as RouteIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { RequireGlobalRole } from "@/components/auth/require-global-role";
@@ -62,6 +62,7 @@ function OperatorShellContent({
   const candidates: NavItem[] = [
     { href: prefix + "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: prefix + "/buses", label: "Buses", icon: BusFront, permission: "bus:read" },
+    { href: prefix + "/routes", label: "Routes", icon: RouteIcon, permission: "route:read" },
   ];
   const navItems: NavItem[] = membership
     ? candidates.filter((item) => !item.permission || hasOperatorPermission(membership.role, item.permission))

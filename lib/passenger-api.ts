@@ -134,6 +134,28 @@ export async function getActiveLocations(signal?: AbortSignal): Promise<Location
   return result.items;
 }
 
+/** Fetch every page of the active shared catalogue for operator route editors and filters. */
+export async function getAllActiveLocations(signal?: AbortSignal): Promise<LocationOption[]> {
+  const pageSize = 100;
+  const firstPage = await apiGet<{
+    items: LocationOption[];
+    pagination: Pagination;
+  }>("/api/locations?page=1&limit=" + pageSize, signal);
+
+  if (firstPage.pagination.totalPages <= 1) return firstPage.items;
+
+  const remainingPages = await Promise.all(
+    Array.from({ length: firstPage.pagination.totalPages - 1 }, (_, index) =>
+      apiGet<{ items: LocationOption[] }>(
+        "/api/locations?page=" + (index + 2) + "&limit=" + pageSize,
+        signal,
+      ),
+    ),
+  );
+
+  return firstPage.items.concat(...remainingPages.map((page) => page.items));
+}
+
 export async function searchPassengerTrips(
   params: {
     originLocationId: string;

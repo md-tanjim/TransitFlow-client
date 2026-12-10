@@ -194,13 +194,18 @@ export default function OperatorDashboard() {
       </div>
 
       <div className="mt-8 rounded-lg border border-dashed border-border p-4 sm:p-5">
-        <h2 className="text-sm font-semibold text-foreground">Fleet workspace</h2>
+        <h2 className="text-sm font-semibold text-foreground">Operational setup</h2>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          Bus records, vehicle classifications and seat layouts are managed in the fleet module. Route and fare management, schedules, trips, bookings and team administration will follow in later stages.
+          Maintain the company fleet and its ordered routes, stop timings and directional fares. Schedule templates, trips, bookings and team administration will follow in later stages.
         </p>
-        <Link href={"/operator/" + encodeURIComponent(membership.operatorId) + "/buses"} className="mt-3 inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-muted">
-          {membership.role === "COUNTER_AGENT" ? "View buses" : "Manage buses"}
-        </Link>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href={"/operator/" + encodeURIComponent(membership.operatorId) + "/buses"} className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-muted">
+            {membership.role === "COUNTER_AGENT" ? "View buses" : "Manage buses"}
+          </Link>
+          <Link href={"/operator/" + encodeURIComponent(membership.operatorId) + "/routes"} className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-muted">
+            {membership.role === "COUNTER_AGENT" ? "View routes" : "Manage routes"}
+          </Link>
+        </div>
       </div>
     </div>
   );
