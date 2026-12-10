@@ -141,8 +141,8 @@ export default function InvitationPreviewPage() {
                   <h2 className="text-sm font-semibold text-status-success">Invitation accepted</h2>
                   <p className="mt-1 text-xs leading-5 text-status-success">You have joined {invitation.companyName || "this operator"} as {roleLabel(acceptedRole)}. Your membership is now active, and your global account remains PASSENGER.</p>
                 </div></div>
-                <p className="mt-3 text-[10px] leading-5 text-status-success">Operator workspace navigation is being built in the next TransitFlow stage. You do not need a separate login.</p>
-                <Link href="/" className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground">Return to TransitFlow</Link>
+                <p className="mt-3 text-[10px] leading-5 text-status-success">You can access this company through the Operator workspace. A separate login is not required.</p>
+                <Link href="/operator" className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground">Open operator workspace</Link>
               </div>
             ) : (
               <>

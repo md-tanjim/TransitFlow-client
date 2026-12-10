@@ -217,6 +217,16 @@ export default function OperatorDashboard() {
           <Link href={"/operator/" + encodeURIComponent(membership.operatorId) + "/bookings/new"} className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90">
             Create counter booking
           </Link>
+          {membership.role === "OPERATOR_OWNER" ? (
+            <>
+              <Link href={"/operator/" + encodeURIComponent(membership.operatorId) + "/team"} className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-muted">
+                Manage team
+              </Link>
+              <Link href={"/operator/" + encodeURIComponent(membership.operatorId) + "/invitations"} className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-muted">
+                Manage invitations
+              </Link>
+            </>
+          ) : null}
         </div>
       </div>
     </div>

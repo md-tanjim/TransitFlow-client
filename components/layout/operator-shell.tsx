@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BusFront, CalendarClock, ClipboardList, LayoutDashboard, Route as RouteIcon, Ticket } from "lucide-react";
+import { BusFront, CalendarClock, ClipboardList, LayoutDashboard, Mail, Route as RouteIcon, Ticket, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { RequireGlobalRole } from "@/components/auth/require-global-role";
@@ -17,7 +17,7 @@ import {
 } from "@/lib/operator-api";
 import { OperatorMembershipProvider } from "@/components/operator/workspace/operator-membership-context";
 
-type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; permission?: OperatorPermission };
+type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; permission?: OperatorPermission; ownerOnly?: boolean };
 
 function OperatorShellContent({
   operatorId,
@@ -66,9 +66,15 @@ function OperatorShellContent({
     { href: prefix + "/schedules", label: "Schedules", icon: CalendarClock, permission: "schedule:read" },
     { href: prefix + "/trips", label: "Trips", icon: ClipboardList, permission: "trip:read" },
     { href: prefix + "/bookings", label: "Bookings", icon: Ticket, permission: "booking:read" },
+    { href: prefix + "/team", label: "Team", icon: Users, ownerOnly: true },
+    { href: prefix + "/invitations", label: "Invitations", icon: Mail, ownerOnly: true },
   ];
   const navItems: NavItem[] = membership
-    ? candidates.filter((item) => !item.permission || hasOperatorPermission(membership.role, item.permission))
+    ? candidates.filter(
+        (item) =>
+          (!item.ownerOnly || membership.role === "OPERATOR_OWNER") &&
+          (!item.permission || hasOperatorPermission(membership.role, item.permission)),
+      )
     : [];
 
   if (loading) {

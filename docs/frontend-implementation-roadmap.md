@@ -3,7 +3,7 @@
 **Created:** 2026-12-10  
 **Scope:** Frontend coverage for backend functionality implemented through Phase 6.4. Phase 7 (payments, ticket generation and cancellation) is explicitly out of scope.
 
-**Execution status:** FE-0 through FE-9 implemented. Real email verification delivery remains blocked on provider configuration. See Section 9 for verified status and next work.
+**Execution status:** FE-0 through FE-11 implemented. Real email verification delivery remains blocked on provider configuration; FE-12 integration and QA remains. See Section 9 for verified status and next work.
 
 ## 1. Current frontend baseline
 
@@ -463,7 +463,27 @@ Admin location list supports search, city, district, division, type, status (ACT
 - No authenticated browser walkthrough or live counter-hold creation was performed. The existing Phase 6.4 booking/inventory integration tests remain the backend verification; they were not rerun because FE-10 made no backend source changes.
 - No commits. Existing unrelated backend modifications were preserved.
 
+### FE-11 — Operator Team and Invitation Management
+
+**Implemented.**
+- Added `/operator/[operatorId]/team`: paginated active staff list displaying name, email, membership role and joined date, with a confirmation-protected remove action. The backend returns active OPERATOR_MANAGER and COUNTER_AGENT memberships only; the Owner is not included.
+- Added `/operator/[operatorId]/invitations`: create invitation form for OPERATOR_MANAGER or COUNTER_AGENT, invitation history with PENDING / ACCEPTED / REVOKED / EXPIRED filters, pagination and invitation-detail links.
+- The create response returns the raw invitation token once. The UI constructs a shareable `/invitations/:token` URL, displays it immediately and provides a clipboard action plus manual-copy fallback. The raw token is not exposed by list/detail APIs and is not retained after leaving the create result. There is no automatic email delivery.
+- Added `/operator/[operatorId]/invitations/[invitationId]`: company-scoped invitation detail including role/status/timestamps and a revoke action available only while PENDING.
+- Added Owner-only Team and Invitations sidebar navigation and dashboard shortcuts. Manager and Counter Agent do not see these links; page-level UX guards also show an Owner-only state. Backend Owner membership middleware remains authoritative.
+- Expanded frontend staff/invitation API types to match the serialized backend response, including acceptance/revocation metadata.
+- Updated the public invitation acceptance success view to link to the existing `/operator` workspace selector; its previous “workspace navigation is being built” message was obsolete.
+- Backend behavior remains unchanged: only an active Owner can manage staff/invitations; invitations target only Manager/Counter Agent; removing staff changes only the current operator membership; acceptance still requires a verified PASSENGER account whose email matches the invitation.
+- No backend source changes, database changes, new dependencies or commits. Existing unrelated backend modifications were preserved.
+
+### FE-11 validation
+- Frontend TypeScript typecheck: passed.
+- Frontend ESLint: passed with no warnings.
+- Next.js production build: passed; route table includes Team, Invitation Manager and Invitation Detail.
+- HTTP smoke checks: all three FE-11 frontend routes returned 200; backend health returned 200; unauthenticated staff and invitation endpoints returned 401.
+- No authenticated browser walkthrough, live invitation creation/revocation or email-delivery test was performed. Existing backend staff/invitation integration suites were not rerun because FE-11 made no backend source changes.
+- No commits. Existing backend worktree changes were preserved.
+
 ### Remaining frontend work
-1. Configure a real Better Auth email verification sender/provider and test sign-up → email verification → invitation acceptance end to end. This requires provider credentials/configuration; do not weaken emailVerified enforcement.
-2. FE-11: Operator Team and Invitation Management.
-3. Complete cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.
+1. Configure a real Better Auth email verification sender/provider and test sign-up → email verification → invitation acceptance end to end. This requires provider credentials/configuration; do not weaken `emailVerified` enforcement.
+2. Complete cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.

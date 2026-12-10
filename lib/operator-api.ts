@@ -391,38 +391,79 @@ export async function getOperatorBooking(operatorId: string, bookingId: string, 
   return apiGet<OperatorBooking>(operatorPath(operatorId, "bookings") + "/" + encodeURIComponent(bookingId), signal);
 }
 
+export interface OperatorStaffMember {
+  id: string;
+  name: string;
+  email: string;
+  role: "OPERATOR_MANAGER" | "COUNTER_AGENT";
+  createdAt: string;
+}
+
+export interface RemovedOperatorStaffMember extends OperatorStaffMember {
+  status: "REMOVED";
+  removedAt: string;
+}
+
 export async function listOperatorStaff(operatorId: string, page = 1, limit = 20, signal?: AbortSignal) {
-  return apiGet<Paginated<{ id: string; name: string; email: string; role: OperatorMembershipRole; createdAt: string }>>(
+  return apiGet<Paginated<OperatorStaffMember>>(
     operatorPath(operatorId, "staff") + buildQuery({ page, limit }),
     signal,
   );
 }
 export async function removeOperatorStaff(operatorId: string, userId: string) {
-  return apiDelete<{ id: string; name: string; email: string; role: OperatorMembershipRole; status: "REMOVED"; removedAt: string }>(
+  return apiDelete<RemovedOperatorStaffMember>(
     operatorPath(operatorId, "staff") + "/" + encodeURIComponent(userId),
   );
 }
+
+export type OperatorInvitationRole = "OPERATOR_MANAGER" | "COUNTER_AGENT";
+export type OperatorInvitationStatus = "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
 
 export interface OperatorInvitation {
   id: string;
   operatorId: string;
   email: string;
-  role: "OPERATOR_MANAGER" | "COUNTER_AGENT";
-  status: "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
+  role: OperatorInvitationRole;
+  status: OperatorInvitationStatus;
   invitedBy: string;
   expiresAt: string;
+  acceptedAt?: string;
+  acceptedBy?: string;
+  revokedAt?: string;
+  revokedBy?: string;
+  revokeReason?: string;
   createdAt: string;
+  updatedAt: string;
 }
 
-export async function listOperatorInvitations(operatorId: string, params: Record<string, string | number | undefined> = {}, signal?: AbortSignal) {
-  return apiGet<Paginated<OperatorInvitation>>(operatorPath(operatorId, "invitations") + buildQuery(params), signal);
+export interface CreatedOperatorInvitation extends OperatorInvitation {
+  token: string;
 }
-export async function createOperatorInvitation(operatorId: string, input: { email: string; role: "OPERATOR_MANAGER" | "COUNTER_AGENT" }) {
-  return apiPost<OperatorInvitation & { token: string }>(operatorPath(operatorId, "invitations"), input);
+
+export async function listOperatorInvitations(
+  operatorId: string,
+  params: Record<string, string | number | undefined> = {},
+  signal?: AbortSignal,
+) {
+  return apiGet<Paginated<OperatorInvitation>>(
+    operatorPath(operatorId, "invitations") + buildQuery(params),
+    signal,
+  );
+}
+export async function createOperatorInvitation(
+  operatorId: string,
+  input: { email: string; role: OperatorInvitationRole },
+) {
+  return apiPost<CreatedOperatorInvitation>(operatorPath(operatorId, "invitations"), input);
 }
 export async function getOperatorInvitation(operatorId: string, invitationId: string, signal?: AbortSignal) {
-  return apiGet<OperatorInvitation>(operatorPath(operatorId, "invitations") + "/" + encodeURIComponent(invitationId), signal);
+  return apiGet<OperatorInvitation>(
+    operatorPath(operatorId, "invitations") + "/" + encodeURIComponent(invitationId),
+    signal,
+  );
 }
 export async function revokeOperatorInvitation(operatorId: string, invitationId: string) {
-  return apiPost<OperatorInvitation>(operatorPath(operatorId, "invitations") + "/" + encodeURIComponent(invitationId) + "/revoke");
+  return apiPost<OperatorInvitation>(
+    operatorPath(operatorId, "invitations") + "/" + encodeURIComponent(invitationId) + "/revoke",
+  );
 }
