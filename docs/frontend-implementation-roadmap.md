@@ -240,7 +240,7 @@ Phase 7 payment gateway integration, cash settlement, booking confirmation, digi
 - Added RequireGlobalRole guard for PASSENGER / PLATFORM_ADMIN.
 - Added AdminShell and OperatorShell, route layouts at /admin/* and /operator/[operatorId]/*, and shared WorkspaceTopbar.
 - Operator shell fetches memberships for the current session, checks the requested operator ID against that list, and derives menu visibility from membership role/permission.
-- The navigation/shell is not a completed dashboard: no Admin or Operator page routes exist yet because their page.tsx files are not built. The operator workspace selector /operator also remains to be implemented.
+- FE-3 now provides the Admin overview and operator application queue/detail pages. The OperatorShell is still infrastructure only; the operator workspace selector /operator and operator dashboard/module pages remain to be implemented.
 - A common DataTable/Form/Filter/ConfirmDialog component kit is still outstanding and will be built as needed while creating FE-2 onward.
 
 ### FE-1 — Backend prerequisites
@@ -291,9 +291,32 @@ Admin location list supports search, city, district, division, type, status (ACT
 - Frontend and backend `git diff --check`: passed.
 - No commits made. Existing unrelated backend changes and FE-0/FE-1 work were preserved.
 
+### FE-3 — Admin Overview and Operator Application Review
+
+**Implemented.**
+- Added `/admin` redirecting to `/admin/dashboard`.
+- Added `/admin/dashboard` with live counts from operator-application status filters (PENDING, APPROVED, REJECTED, SUSPENDED) and active/inactive location counts. It also shows the newest pending applications and links to the relevant admin modules.
+- The dashboard deliberately does not invent passenger totals, revenue, trip counts, payments, or analytics because no corresponding admin summary endpoints exist.
+- Added `/admin/operator-applications` with status tabs, newest-first server ordering, pagination, loading/empty/error/retry states and links to application details. Initial status is read from the URL.
+- Added `/admin/operator-applications/[applicationId]` with the full application and business address details, approve action, rejection-reason form, review record and mutation/conflict handling.
+- Approval messaging explains the backend transaction: an active OPERATOR_OWNER membership is created while the applicant remains a global PASSENGER. Rejection requires a trimmed 1–500 character reason.
+- The existing backend only allows approve/reject while status is PENDING; the UI hides decision actions for other statuses and displays server-side conflicts if the record changes during review.
+- Updated the location catalogue route to consume its status query parameter so the dashboard's active/inactive location cards open the corresponding filter.
+
+### FE-3 validation
+
+- Frontend TypeScript typecheck: passed.
+- Frontend ESLint: passed with no warnings.
+- Next.js production build: passed; route table includes `/admin`, `/admin/dashboard`, `/admin/operator-applications` and `/admin/operator-applications/[applicationId]`.
+- HTTP route checks for the admin overview, applications queue, status-filtered queue, application detail route and status-filtered location list: 200.
+- Backend health: 200. Unauthenticated GET /api/admin/operators and /api/admin/locations: 401 as expected.
+- Existing admin operator API integration suite: 9/9 passed, including authorization, list/pagination/status filtering, detail lookup, approval + owner membership creation, rejection reason persistence, transaction rollback, concurrency and regression checks. The test uses the dedicated `transitflow_admin_test` database, drops it afterward, and verifies production DB counts unchanged.
+- Frontend and backend `git diff --check`: passed.
+- No backend code was changed for FE-3 and no commit was made as part of this stage.
+
 ### Remaining frontend work
 
 1. Configure a real email verification sender/provider and verify the invitation registration/verification/acceptance flow.
-2. Build the Admin overview and operator application queue/review pages.
-3. Build passenger operator application status and invitation preview/acceptance pages.
-4. Build the operator workspace selector (`/operator`) and dashboard pages; shell layouts alone do not expose these routes yet.
+2. Build passenger operator application status and invitation preview/acceptance pages.
+3. Build the operator workspace selector (`/operator`) and operator dashboard/module pages.
+4. Complete the remaining cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.

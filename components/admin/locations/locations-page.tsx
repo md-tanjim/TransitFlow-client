@@ -27,19 +27,21 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-BD", { day: "numeric", month: "short", year: "numeric" }).format(date);
 }
 
-export default function AdminLocationsPage() {
+export default function AdminLocationsPage({
+  initialStatus,
+}: { initialStatus?: LocationStatus }) {
   const [searchDraft, setSearchDraft] = useState("");
   const [cityDraft, setCityDraft] = useState("");
   const [districtDraft, setDistrictDraft] = useState("");
   const [divisionDraft, setDivisionDraft] = useState("");
   const [typeDraft, setTypeDraft] = useState<"ALL" | LocationType>("ALL");
-  const [statusDraft, setStatusDraft] = useState<"ALL" | LocationStatus>("ALL");
+  const [statusDraft, setStatusDraft] = useState<"ALL" | LocationStatus>(initialStatus ?? "ALL");
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
   const [division, setDivision] = useState("");
   const [type, setType] = useState<"ALL" | LocationType>("ALL");
-  const [status, setStatus] = useState<"ALL" | LocationStatus>("ALL");
+  const [status, setStatus] = useState<"ALL" | LocationStatus>(initialStatus ?? "ALL");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<{ items: AdminLocation[]; pagination: { page: number; limit: number; total: number; totalPages: number } } | null>(null);
   const [loading, setLoading] = useState(true);
