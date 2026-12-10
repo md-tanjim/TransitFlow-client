@@ -1,0 +1,229 @@
+# TransitFlow Frontend Implementation Roadmap
+
+**Created:** 2026-12-10  
+**Scope:** Frontend coverage for backend functionality implemented through Phase 6.4. Phase 7 (payments, ticket generation and cancellation) is explicitly out of scope.
+
+## 1. Current frontend baseline
+
+The following passenger-facing routes are already implemented and must remain functional:
+
+| Route | Purpose | Existing API integration |
+|---|---|---|
+| / | Homepage, location search and passenger trip search | GET /api/locations, GET /api/trips/search |
+| /trips/[tripId] | Trip details and segment seat availability | GET /api/trips/:tripId/seats |
+| /booking/passenger-details | Traveller details and create online booking hold | POST /api/bookings |
+| /bookings | Passenger booking history | GET /api/bookings/me |
+| /bookings/[bookingId] | Passenger booking details | GET /api/bookings/:bookingId |
+| /sign-in | Sign in | Better Auth /api/auth/* |
+| /sign-up | Passenger registration | Better Auth /api/auth/* |
+
+The global navbar, GlobalFooter, central CSS design tokens, and persistent light/dark theme are also implemented. New workspace pages must reuse these foundations. All new colors must use semantic tokens from app/globals.css.
+
+## 2. Roles and access model
+
+Do not conflate global account roles with company membership roles.
+
+### Global account roles
+
+- PASSENGER: passenger experience, operator application, and eligible invitation acceptance.
+- PLATFORM_ADMIN: platform administration.
+
+New self-registrations are assigned PASSENGER by the backend. An approved operator applicant remains a global PASSENGER; their owner status exists only in an operator membership.
+
+### Operator membership roles
+
+A user can belong to more than one operator, so operator context is selected by operatorId and checked against the authenticated user's active membership.
+
+| Capability | OPERATOR_OWNER | OPERATOR_MANAGER | COUNTER_AGENT |
+|---|---:|---:|---:|
+| Read buses, routes, schedules, trips | Yes | Yes | Yes |
+| Create/update/deactivate buses | Yes | Yes | No |
+| Create/update/deactivate routes | Yes | Yes | No |
+| Create/update/pause/generate schedules | Yes | Yes | No |
+| Create/update/complete/cancel trips | Yes | Yes | No |
+| Read operator bookings | Yes | Yes | Yes |
+| Create counter bookings | Yes | Yes | Yes |
+| Manage staff | Yes | No | No |
+| Manage invitations | Yes | No | No |
+
+The backend permission matrix grants Owner and Manager the operational permissions. Counter Agent receives only bus:read, route:read, schedule:read, trip:read, booking:read, and booking:create. Staff and invitation routers independently require an active Owner membership.
+
+Client-side guards and hidden navigation are UX only. The backend remains authoritative for access control.
+
+## 3. Pages and API contracts
+
+The routes below are proposed frontend routes. They do not imply that the corresponding page has already been implemented.
+
+### A. Platform Admin Portal
+
+| Proposed route | Page / UI | Backend contract | Access |
+|---|---|---|---|
+| /admin/dashboard | Admin overview, navigation and available-work summary | Existing admin application list; location summary requires admin catalogue API below | PLATFORM_ADMIN |
+| /admin/locations | Search/filter/paginated location catalogue; Active and Inactive states | Public GET /api/locations only returns ACTIVE records today; admin list API is a prerequisite | PLATFORM_ADMIN |
+| /admin/locations/new | Create a location | POST /api/admin/locations | PLATFORM_ADMIN |
+| /admin/locations/[locationId] | Location details, edit and reactivate/deactivate controls | PATCH /api/admin/locations/:locationId; POST /api/admin/locations/:locationId/deactivate; admin detail lookup is a prerequisite | PLATFORM_ADMIN |
+| /admin/operator-applications | Application queue with status filters and pagination | GET /api/admin/operators?status=&page=&limit= | PLATFORM_ADMIN |
+| /admin/operator-applications/[applicationId] | Review application, approve or reject with reason | GET /api/admin/operators/:id; POST /api/admin/operators/:id/approve; POST /api/admin/operators/:id/reject with rejectionReason | PLATFORM_ADMIN |
+
+**Location form fields:** slug, English name, optional Bangla name, aliases, type (BUS_TERMINAL / BUS_STOP), city, district, division, optional address and coordinates. An active location referenced by an active route cannot be deactivated. Inactive locations can be reactivated through update (status: ACTIVE) once an admin can find the record.
+
+**Operator application statuses:** PENDING, APPROVED, REJECTED, SUSPENDED. Approval creates an active OPERATOR_OWNER membership; it does not change the global account role.
+
+### B. Operator onboarding and invitation acceptance
+
+| Proposed route | Page / UI | Backend contract | Access |
+|---|---|---|---|
+| /operator/apply | Passenger submits company/operator application | POST /api/operators/apply; GET /api/operators/my-application | Authenticated PASSENGER |
+| /operator/application | View own latest application, status, review or rejection reason | GET /api/operators/my-application | Authenticated PASSENGER |
+| /invitations/[token] | View invitation metadata, sign in/sign up if needed, accept invitation | Public GET /api/invitations/:token; authenticated POST /api/invitations/accept with token only | Public preview; authenticated acceptance |
+
+**Application form fields:** company name, registration number, contact email, contact phone, city, area and optional street address. The applicant identity is derived from the session.
+
+**Invitation behavior:** an Owner creates an invitation for OPERATOR_MANAGER or COUNTER_AGENT. The create response contains the raw invitation token once; the raw token is not stored and is not returned by list/detail APIs. The UI should construct a shareable invitation URL and provide a copy action. There is currently no invitation email delivery.
+
+Invitation acceptance is transactionally scoped to the target operator and requires: an authenticated user, a verified email, matching invitation/user email, a pending/unexpired invitation, an approved operator, and a global PASSENGER account. Acceptance leaves the global role unchanged and creates/reactivates only the target operator membership.
+
+### C. Operator Workspace
+
+| Proposed route | Page / UI | Backend contract | Access |
+|---|---|---|---|
+| /operator | Operator workspace selector; redirect directly if there is only one active membership | Requires new GET /api/operators/me/memberships endpoint | Authenticated user with active operator membership |
+| /operator/[operatorId]/dashboard | Company overview, operational module counts and shortcuts | Can initially derive counts from paginated module list responses; no aggregate dashboard endpoint exists | Active membership; module data respects permissions |
+
+The workspace selector must support multiple companies. It must not rely on a global user.operatorId or on a client-supplied role.
+
+### D. Operator Fleet — Buses
+
+| Proposed route | Page / UI | Backend contract | Access |
+|---|---|---|---|
+| /operator/[operatorId]/buses | Bus list, search, filters and pagination | GET /api/operators/:operatorId/buses | Owner, Manager, Counter Agent (read) |
+| /operator/[operatorId]/buses/new | Create bus and define seat layout | POST /api/operators/:operatorId/buses | Owner, Manager |
+| /operator/[operatorId]/buses/[busId] | View/edit bus, status and seat layout; deactivate action | GET and PATCH /api/operators/:operatorId/buses/:busId; POST .../:busId/deactivate | Owner, Manager (write); Counter Agent (read) |
+
+The bus form must cover registration number, optional display name, vehicle type (COACH, MINIBUS, DOUBLE_DECKER), service type (AC, NON_AC, MIXED), amenities, notes and seat layout. The seat layout is a 1000×1000 logical canvas with 1–120 stable seat IDs, unique labels, categories (STANDARD, PREMIUM, SLEEPER) and positions. Build a visual seat-layout editor with a structured form fallback; never send client-computed capacity as an authoritative value.
+
+### E. Operator Routes
+
+| Proposed route | Page / UI | Backend contract | Access |
+|---|---|---|---|
+| /operator/[operatorId]/routes | Route list, filters and pagination | GET /api/operators/:operatorId/routes | Owner, Manager, Counter Agent (read) |
+| /operator/[operatorId]/routes/new | Ordered stop builder and fare matrix | POST /api/operators/:operatorId/routes | Owner, Manager |
+| /operator/[operatorId]/routes/[routeId] | Route details/edit and deactivate | GET, PATCH, POST .../:routeId/deactivate under /api/operators/:operatorId/routes | Owner, Manager (write); Counter Agent (read) |
+
+The route editor must support unique ordered locations, contiguous 1-based stop sequence, arrival/departure offsets, boarding/dropping flags, enabled directional fares in integer paisa, seat-category adjustments, distance and estimated duration. When stops change, the API requires a complete valid fare matrix. Route creation must use ACTIVE locations from the shared catalogue.
+
+### F. Operator Schedules
+
+| Proposed route | Page / UI | Backend contract | Access |
+|---|---|---|---|
+| /operator/[operatorId]/schedules | Schedule template list, filters and pagination | GET /api/operators/:operatorId/schedule-templates | Owner, Manager, Counter Agent (read) |
+| /operator/[operatorId]/schedules/new | Create recurring schedule | POST /api/operators/:operatorId/schedule-templates | Owner, Manager |
+| /operator/[operatorId]/schedules/[templateId] | View/edit, pause/resume/archive and generate dated trips | GET, PATCH, POST .../:templateId/pause, POST .../:templateId/generate under /api/operators/:operatorId/schedule-templates | Owner, Manager (write); Counter Agent (read) |
+
+Schedule form fields: name, route, bus, ISO weekdays (Monday=1 through Sunday=7), 24-hour departure time, effective-from and optional effective-until. Timezone is fixed to Asia/Dhaka. Generation accepts a start/end date window up to 90 calendar days. A schedule template is a recurrence rule, not a bookable trip.
+
+### G. Operator Trips
+
+| Proposed route | Page / UI | Backend contract | Access |
+|---|---|---|---|
+| /operator/[operatorId]/trips | Dated trip list, date/status/route/bus filters | GET /api/operators/:operatorId/trips | Owner, Manager, Counter Agent (read) |
+| /operator/[operatorId]/trips/new | Create a dated trip manually | POST /api/operators/:operatorId/trips | Owner, Manager |
+| /operator/[operatorId]/trips/[tripId] | Trip detail, mark completed, cancel with reason | GET, PATCH and POST .../:tripId/cancel under /api/operators/:operatorId/trips | Owner, Manager (write); Counter Agent (read) |
+
+The create form selects route, bus, service date and ISO timestamp with explicit timezone offset. Route, bus, departure/arrival and snapshot data become immutable when a Trip is created. The update API currently only permits marking the Trip COMPLETED; cancellation is a separate action requiring a reason. The UI must not present route/bus/time editing for an existing Trip.
+
+### H. Operator Bookings and Counter Sales
+
+| Proposed route | Page / UI | Backend contract | Access |
+|---|---|---|---|
+| /operator/[operatorId]/bookings | Operator booking list; filter by status and sales channel | GET /api/operators/:operatorId/bookings | Owner, Manager, Counter Agent |
+| /operator/[operatorId]/bookings/new | Counter booking: choose Trip, origin/destination, seats and traveller details | POST /api/operators/:operatorId/bookings | Owner, Manager, Counter Agent |
+| /operator/[operatorId]/bookings/[bookingId] | Counter/online booking detail within this operator | GET /api/operators/:operatorId/bookings/:bookingId | Owner, Manager, Counter Agent |
+
+Counter booking currently creates a PENDING_PAYMENT booking and a time-limited seat hold, just like the underlying Phase 6 hold workflow. It is **not yet a completed cash sale**: there is no payment/settlement/confirmation endpoint before Phase 7. Until Phase 7, the UI must label this accurately as a pending booking/hold and must not show a cash-settled status, payment receipt or confirmed ticket.
+
+### I. Operator Team and Invitations
+
+| Proposed route | Page / UI | Backend contract | Access |
+|---|---|---|---|
+| /operator/[operatorId]/team | Active Manager/Counter Agent list and remove staff action | GET /api/operators/:operatorId/staff; DELETE /api/operators/:operatorId/staff/:userId | Owner only |
+| /operator/[operatorId]/invitations | Create invitation, list/filter status, copy invite link, view and revoke pending invitations | POST, GET, GET /:id, POST /:id/revoke under /api/operators/:operatorId/invitations | Owner only |
+
+The staff list returns name, email, membership role and creation date for active Manager/Counter Agent memberships; it does not list the Owner. Removing staff removes only that company membership, not the global Better Auth account or other company memberships. The invitation manager may invite only OPERATOR_MANAGER and COUNTER_AGENT.
+
+## 4. Shared frontend architecture
+
+Build shared infrastructure before implementing individual workspace modules:
+
+- lib/api-client.ts: one credentialed fetch wrapper (credentials: include), typed response/error handling, query serialization and abort support.
+- Domain clients: admin-api.ts, operator-api.ts, onboarding-api.ts; keep existing passenger-api.ts.
+- Auth/route guards: global role guard and an operator-context loader; the URL operatorId is checked through the backend on each request.
+- AdminShell: admin sidebar, topbar, breadcrumbs and page container.
+- OperatorShell: company switcher, operator sidebar, topbar, breadcrumbs and permission-aware navigation.
+- Shared components: PageHeader, DataTable, FilterBar, Pagination, StatusBadge, FormSection, ConfirmDialog, EmptyState, ErrorState, LoadingSkeleton, PermissionDenied, and NoOperatorMembership.
+- Forms should mirror backend Zod validation for early feedback, but server validation remains authoritative.
+- Use semantic CSS tokens only; all new pages must support both light and dark themes.
+- Keep URLs deep-linkable. Forms need loading, validation, API error, success and unsaved-change behavior.
+
+Do not build one dashboard per operator role. Build one shared Operator Workspace and derive visible navigation/actions from the current membership role and permission matrix.
+
+## 5. Backend prerequisites and known gaps
+
+These are real gaps observed in the current backend and should be addressed before dependent pages are implemented.
+
+### Required before Operator Workspace
+
+**Add GET /api/operators/me/memberships.**  
+There is currently no endpoint that lists the authenticated user's active operator memberships. The backend has a membership middleware for a known URL operatorId, but that does not help a user discover which companies they belong to. The user can belong to multiple operators. Add an authenticated endpoint returning active membership IDs, roles/status, and safe operator summary fields (at minimum company name and operator status). Scope user identity from the Better Auth session; never accept a user ID from the client.
+
+### Required before complete Admin Location Management
+
+**Add an admin-only location list/detail API.**  
+Current GET /api/locations hard-filters status: ACTIVE and is intended for the public catalogue. The admin router currently supports create, patch and deactivate, but has no admin list or get-by-ID endpoint. Admins therefore cannot discover inactive records in order to reactivate them or review the full catalogue. Add GET /api/admin/locations with pagination/search/type/status filters and GET /api/admin/locations/:locationId. Keep public GET /api/locations active-only.
+
+### Required before working invitation acceptance
+
+**Configure email verification delivery.**  
+acceptOperatorInvitation explicitly fails unless the stored Better Auth user has emailVerified === true. The current Better Auth config enables email/password and auto-sign-in but does not configure an email-verification workflow or delivery provider. Add the verification flow and a real email provider (or a deliberate verified-account process) before promising self-service invitation acceptance. Invitation creation currently returns a raw token once; no email is automatically sent.
+
+### Optional, not blocking
+
+- Operator dashboard: no dedicated aggregate dashboard endpoint exists. Initially derive visible counts from module list endpoints and their pagination totals; add a summary endpoint only if request volume/performance justifies it.
+- Admin dashboard: no platform metrics endpoint or general user-management API exists. Do not create fake user-management screens, system statistics or operator-wide analytics. Start with real application/location workload summaries once the admin location list API exists.
+- Operator company details: no dedicated operator profile/settings endpoint currently exists; do not add unsupported editable company settings to the first workspace release.
+
+## 6. Implementation sequence
+
+| Stage | Deliverable | Why this order |
+|---|---|---|
+| FE-0 | API clients, role/membership guard primitives, AdminShell and OperatorShell | Establish shared architecture before page duplication |
+| FE-1 | Backend prerequisites: membership listing, admin location list/detail, email verification delivery | Remove the three integration blockers |
+| FE-2 | Admin Location Management | Populate the shared catalogue; resolves the current empty-location problem |
+| FE-3 | Admin Operator Application Review + Admin overview | Admins can review and approve operator applicants |
+| FE-4 | Passenger Operator Application + Invitation Acceptance | Complete owner onboarding and invited staff joining |
+| FE-5 | Operator workspace selector and dashboard | Resolve active operator contexts and provide a common shell |
+| FE-6 | Bus/Fleet management | Required before route/schedule/Trip operations |
+| FE-7 | Route and fare management | Routes depend on buses and active shared locations |
+| FE-8 | Schedule templates and Trip generation | Convert recurring rules into dated departures |
+| FE-9 | Trip operations | Manage manually created and generated dated Trips |
+| FE-10 | Booking operations and counter booking | Operator staff can inspect bookings and create counter holds |
+| FE-11 | Team and invitation management | Owner-only staff management and invitation lifecycle |
+| FE-12 | Cross-role integration, responsive, security and regression QA | Verify the entire existing and new application before Phase 7 |
+
+## 7. Acceptance criteria
+
+- Every page is connected to its real endpoint and displays server-backed data; no fabricated dashboard numbers or sample production records.
+- Global roles and operator membership roles remain separate.
+- Workspace selection supports multiple active operator memberships.
+- UI navigation/actions respect permissions, and the backend still rejects unauthorized calls.
+- Every list supports loading, empty, error, retry, filters and pagination where the API supports them.
+- Every mutation has pending, success, validation and conflict handling; deactivation/removal/rejection/cancellation require confirmation and explain consequences.
+- Seat layouts, ordered route stops, directional fare matrices, schedule weekdays and Trip snapshot immutability match backend contracts.
+- Counter bookings are clearly pending holds until Phase 7 implements settlement.
+- Invitation acceptance clearly handles expired/revoked/mismatched-email/unverified-email cases.
+- All new screens use the shared shells, GlobalNavbar/GlobalFooter where appropriate, semantic CSS tokens and light/dark themes.
+- Regression checks keep all existing passenger routes, trip search, booking creation, booking history, authentication and sign-out working.
+
+## 8. Explicitly out of scope
+
+Phase 7 payment gateway integration, cash settlement, booking confirmation, digital ticket/QR generation, ticket validation, cancellation/refund workflows and payment history additions are not part of this roadmap. They begin only after the existing backend interfaces have working frontend coverage and the user approves Phase 7.

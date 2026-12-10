@@ -4,9 +4,9 @@ import SignInPage from "@/components/auth/sign-in-page";
 
 export const metadata: Metadata = {
   title: "Sign In | TransitFlow",
-  description: "Sign in or create your TransitFlow passenger account.",
+  description: "Sign in to your TransitFlow passenger account.",
 };
 
 export default function Page() {
-  return <SignInPage />;
+  return <SignInPage initialMode="sign-in" />;
 }

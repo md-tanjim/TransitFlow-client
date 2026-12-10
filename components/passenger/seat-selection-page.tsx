@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import GlobalNavbar from "@/components/layout/global-navbar";
+import GlobalFooter from "@/components/layout/global-footer";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -128,12 +130,12 @@ function SeatButton({
       onClick={() => onToggle(seat)}
       className={[
         "absolute flex flex-col items-center justify-center overflow-hidden rounded-md border text-center transition",
-        "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d9488]",
+        "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-teal",
         unavailable
-          ? "cursor-not-allowed border-[#e6eaf0] bg-[#eef1f5] text-[#a5afbb]"
+          ? "cursor-not-allowed border-border bg-muted text-muted-foreground"
           : selected
-            ? "z-[1] border-[#16324f] bg-[#16324f] text-white shadow-sm"
-            : "border-[#8797a8] bg-white text-[#31485e] hover:border-[#0d9488] hover:bg-[#f0fdfa]",
+            ? "z-[1] border-primary bg-primary text-white shadow-sm"
+            : "border-border bg-card text-foreground hover:border-brand-teal hover:bg-brand-teal-soft",
       ].join(" ")}
       style={{
         left: String((position.x / trip.seatLayout.canvasWidth) * 100) + "%",
@@ -149,7 +151,7 @@ function SeatButton({
       <span
         className={[
           "mt-0.5 block max-w-full truncate px-0.5 text-[clamp(7px,1vw,9px)] leading-none",
-          selected ? "text-white/75" : unavailable ? "text-[#a5afbb]" : "text-[#77889a]",
+          selected ? "text-white/75" : unavailable ? "text-muted-foreground" : "text-muted-foreground",
         ].join(" ")}
       >
         {CATEGORY_SHORT_LABELS[seat.category]}
@@ -161,17 +163,17 @@ function SeatButton({
 
 function SeatStateLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-[#536477]">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-brand-accent-foreground">
       <span className="inline-flex items-center gap-1.5">
-        <span className="size-3.5 rounded border border-[#8797a8] bg-white" />
+        <span className="size-3.5 rounded border border-border bg-card" />
         Available
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="size-3.5 rounded border border-[#16324f] bg-[#16324f]" />
+        <span className="size-3.5 rounded border border-primary bg-primary" />
         Selected
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="size-3.5 rounded border border-[#e6eaf0] bg-[#eef1f5]" />
+        <span className="size-3.5 rounded border border-border bg-muted" />
         Unavailable
       </span>
     </div>
@@ -191,10 +193,10 @@ function CategoryLegend({ trip, seats }: { trip: PassengerTripSeatAvailability; 
             className={[
               "rounded-full px-2.5 py-1 text-[10px] font-medium",
               category === "PREMIUM"
-                ? "bg-[#fff1d8] text-[#8a5a13]"
+                ? "bg-status-warning-soft text-status-warning"
                 : category === "SLEEPER"
-                  ? "bg-[#eee9ff] text-[#5b4a91]"
-                  : "bg-[#edf2f7] text-[#536477]",
+                  ? "bg-brand-purple-soft text-brand-purple"
+                  : "bg-muted text-brand-accent-foreground",
             ].join(" ")}
           >
             {CATEGORY_LABELS[category]}
@@ -208,12 +210,12 @@ function CategoryLegend({ trip, seats }: { trip: PassengerTripSeatAvailability; 
 
 function TripSummarySkeleton() {
   return (
-    <div className="animate-pulse rounded-xl border border-[#e7ebf0] bg-white p-5">
+    <div className="animate-pulse rounded-xl border border-border bg-card p-5">
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-4">
-        <div className="h-12 rounded bg-[#edf1f5]" />
-        <div className="h-12 rounded bg-[#edf1f5]" />
-        <div className="h-12 rounded bg-[#edf1f5]" />
-        <div className="h-12 rounded bg-[#edf1f5]" />
+        <div className="h-12 rounded bg-muted" />
+        <div className="h-12 rounded bg-muted" />
+        <div className="h-12 rounded bg-muted" />
+        <div className="h-12 rounded bg-muted" />
       </div>
     </div>
   );
@@ -221,12 +223,12 @@ function TripSummarySkeleton() {
 
 function SeatCardSkeleton() {
   return (
-    <div className="rounded-xl border border-[#e7ebf0] bg-white p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       <div className="animate-pulse space-y-4">
-        <div className="h-5 w-44 rounded bg-[#edf1f5]" />
-        <div className="h-3 w-72 max-w-full rounded bg-[#edf1f5]" />
-        <div className="h-9 rounded bg-[#edf1f5]" />
-        <div className="mx-auto aspect-square w-full max-w-[350px] rounded-2xl bg-[#f0f3f7]" />
+        <div className="h-5 w-44 rounded bg-muted" />
+        <div className="h-3 w-72 max-w-full rounded bg-muted" />
+        <div className="h-9 rounded bg-muted" />
+        <div className="mx-auto aspect-square w-full max-w-[350px] rounded-2xl bg-muted" />
       </div>
     </div>
   );
@@ -234,12 +236,12 @@ function SeatCardSkeleton() {
 
 function EmptyBookingSummary() {
   return (
-    <div className="rounded-lg border border-dashed border-[#dce4ec] bg-[#fbfcfe] px-4 py-7 text-center">
-      <span className="mx-auto flex size-10 items-center justify-center rounded-full bg-[#edf4ff] text-[#365875]">
+    <div className="rounded-lg border border-dashed border-border bg-muted px-4 py-7 text-center">
+      <span className="mx-auto flex size-10 items-center justify-center rounded-full bg-brand-accent text-brand-accent-foreground">
         <BusFront className="size-5" />
       </span>
-      <p className="mt-3 text-xs font-semibold text-[#344b61]">No seats selected</p>
-      <p className="mt-1 text-[11px] leading-5 text-[#8794a3]">
+      <p className="mt-3 text-xs font-semibold text-foreground">No seats selected</p>
+      <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
         Select one or more available seats to see your fare summary.
       </p>
     </div>
@@ -342,20 +344,21 @@ export default function SeatSelectionPage({
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f9fc] text-[#172b4d]">
+    <div className="min-h-screen bg-background text-foreground">
+      <GlobalNavbar />
       <main className="mx-auto max-w-[1160px] px-4 pb-10 pt-5 sm:px-6 lg:px-7">
         <div className="mb-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-[11px]">
-            <Link href="/" className="text-[#7b8999] transition hover:text-[#16324f]">
+            <Link href="/" className="text-muted-foreground transition hover:text-foreground">
               Find Trips
             </Link>
-            <span className="text-[#aab4bf]">›</span>
-            <span className="font-semibold text-[#213c55]">Select Seats</span>
+            <span className="text-muted-foreground">›</span>
+            <span className="font-semibold text-foreground">Select Seats</span>
           </div>
           <button
             type="button"
             onClick={() => router.back()}
-            className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-[#52677b] transition hover:text-[#16324f]"
+            className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground transition hover:text-foreground"
           >
             <ArrowLeft className="size-3.5" />
             Back to Results
@@ -371,28 +374,28 @@ export default function SeatSelectionPage({
             </div>
           </>
         ) : error || !trip ? (
-          <div className="rounded-xl border border-[#e7ebf0] bg-white px-6 py-14 text-center">
-            <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-[#fff1ed] text-[#b54736]">
+          <div className="rounded-xl border border-border bg-card px-6 py-14 text-center">
+            <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-status-danger-soft text-status-danger">
               <BusFront className="size-5" />
             </span>
-            <h1 className="mt-4 text-base font-semibold text-[#193650]">
+            <h1 className="mt-4 text-base font-semibold text-foreground">
               Seat availability could not be loaded
             </h1>
-            <p className="mx-auto mt-2 max-w-lg text-xs leading-5 text-[#7b8999]">
+            <p className="mx-auto mt-2 max-w-lg text-xs leading-5 text-muted-foreground">
               {error ?? "This trip may no longer be available for booking."}
             </p>
             <div className="mt-5 flex justify-center gap-2">
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="inline-flex h-9 items-center gap-2 rounded-md bg-[#16324f] px-4 text-xs font-semibold text-white transition hover:bg-[#214665]"
+                className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-xs font-semibold text-white transition hover:bg-primary/90"
               >
                 <RotateCcw className="size-3.5" />
                 Try Again
               </button>
               <Link
                 href="/"
-                className="inline-flex h-9 items-center rounded-md border border-[#dce3ea] bg-white px-4 text-xs font-semibold text-[#3f566c] transition hover:bg-[#f8fafc]"
+                className="inline-flex h-9 items-center rounded-md border border-input bg-card px-4 text-xs font-semibold text-foreground transition hover:bg-muted"
               >
                 Find another trip
               </Link>
@@ -400,63 +403,63 @@ export default function SeatSelectionPage({
           </div>
         ) : (
           <>
-            <section className="rounded-xl border border-[#e6ebf0] bg-white px-4 py-4 shadow-[0_2px_8px_rgba(22,50,79,0.035)] sm:px-5">
+            <section className="rounded-xl border border-border bg-card px-4 py-4 shadow-[0_2px_8px_rgba(22,50,79,0.035)] sm:px-5">
               <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-[minmax(190px,1.15fr)_minmax(115px,0.8fr)_minmax(130px,0.9fr)_minmax(115px,0.8fr)_minmax(150px,1fr)] md:gap-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#edf4ff] text-[#16324f]">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-accent text-foreground">
                     <BusFront className="size-5" />
                   </span>
                   <div className="min-w-0">
-                    <h1 className="truncate text-sm font-semibold text-[#193650]">
+                    <h1 className="truncate text-sm font-semibold text-foreground">
                       {trip.operatorName}
                     </h1>
-                    <p className="mt-1 truncate text-[10px] text-[#53677b]">
+                    <p className="mt-1 truncate text-[10px] text-muted-foreground">
                       Route: {trip.routeName}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-[#8592a1]">
+                    <p className="mt-0.5 text-[10px] text-muted-foreground">
                       {trip.busRegistration}
                     </p>
                   </div>
                 </div>
 
                 <div>
-                  <p className="text-lg font-semibold tabular-nums text-[#1c3650]">
+                  <p className="text-lg font-semibold tabular-nums text-foreground">
                     {formatTime(trip.boarding.departureAt)}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#647588]">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
                     {trip.boarding.locationName}
                   </p>
                 </div>
 
                 <div className="min-w-0">
-                  <p className="text-center text-[10px] font-medium text-[#53677b]">
+                  <p className="text-center text-[10px] font-medium text-muted-foreground">
                     {formatDuration(trip.boarding.departureAt, trip.dropping.arrivalAt)}
                   </p>
                   <div className="my-1.5 flex items-center gap-1.5">
-                    <span className="size-2 shrink-0 rounded-full border-2 border-[#0d9488] bg-white" />
-                    <span className="h-px flex-1 bg-[#cbd5df]" />
-                    <span className="size-2 shrink-0 rounded-full bg-[#0d9488]" />
+                    <span className="size-2 shrink-0 rounded-full border-2 border-brand-teal bg-card" />
+                    <span className="h-px flex-1 bg-border" />
+                    <span className="size-2 shrink-0 rounded-full bg-brand-teal" />
                   </div>
-                  <p className="text-center text-[10px] text-[#7b8999]">
+                  <p className="text-center text-[10px] text-muted-foreground">
                     Direct • {formatDate(trip.serviceDate)}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-lg font-semibold tabular-nums text-[#1c3650]">
+                  <p className="text-lg font-semibold tabular-nums text-foreground">
                     {formatTime(trip.dropping.arrivalAt)}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#647588]">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
                     {trip.dropping.locationName}
                   </p>
                 </div>
 
-                <div className="border-t border-[#edf0f4] pt-3 md:border-l md:border-t-0 md:py-1 md:pl-4 md:pt-1">
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-[#24455e]">
-                    <BusFront className="size-4 text-[#0d9488]" />
+                <div className="border-t border-border pt-3 md:border-l md:border-t-0 md:py-1 md:pl-4 md:pt-1">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                    <BusFront className="size-4 text-brand-teal-strong" />
                     {trip.availableSeatCount} of {trip.seatCapacity} seats available
                   </p>
-                  <p className="mt-1 text-right text-[10px] text-[#8592a1]">
+                  <p className="mt-1 text-right text-[10px] text-muted-foreground">
                     Journey Date: {formatDate(trip.serviceDate)}
                   </p>
                 </div>
@@ -464,10 +467,10 @@ export default function SeatSelectionPage({
             </section>
 
             <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.85fr)]">
-              <section className="rounded-xl border border-[#e6ebf0] bg-white p-4 shadow-[0_2px_8px_rgba(22,50,79,0.035)] sm:p-5">
-                <div className="border-b border-[#edf0f4] pb-4">
-                  <h2 className="text-sm font-semibold text-[#193650]">Select Your Seats</h2>
-                  <p className="mt-1 text-[10px] leading-4 text-[#7b8999]">
+              <section className="rounded-xl border border-border bg-card p-4 shadow-[0_2px_8px_rgba(22,50,79,0.035)] sm:p-5">
+                <div className="border-b border-border pb-4">
+                  <h2 className="text-sm font-semibold text-foreground">Select Your Seats</h2>
+                  <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
                     Choose one or more available seats. Seat prices include the category adjustment shown below.
                   </p>
                   <div className="mt-4">
@@ -490,8 +493,8 @@ export default function SeatSelectionPage({
                           className={[
                             "rounded-md px-3 py-1.5 text-[11px] font-semibold transition",
                             activeLevel === level
-                              ? "bg-[#16324f] text-white"
-                              : "border border-[#dce4ec] bg-white text-[#5d7083] hover:bg-[#f8fafc]",
+                              ? "bg-primary text-white"
+                              : "border border-border bg-card text-muted-foreground hover:bg-muted",
                           ].join(" ")}
                         >
                           {level === 1 ? "Lower Deck" : level === 2 ? "Upper Deck" : "Level " + level}
@@ -500,21 +503,21 @@ export default function SeatSelectionPage({
                     </div>
                   ) : null}
 
-                  <div className="mx-auto w-full max-w-[390px] rounded-2xl border border-[#e6ebf0] bg-[#f8fafc] p-4 sm:p-5">
-                    <div className="mb-3 flex items-center justify-between border-b border-[#dce4ec] pb-3">
-                      <span className="inline-flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.08em] text-[#718194]">
+                  <div className="mx-auto w-full max-w-[390px] rounded-2xl border border-border bg-muted p-4 sm:p-5">
+                    <div className="mb-3 flex items-center justify-between border-b border-border pb-3">
+                      <span className="inline-flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                         <ArrowRight className="size-3" />
                         Front Entry
                       </span>
-                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[#e1e7ed] bg-white px-2.5 py-1.5 text-[9px] text-[#6c7b8c]">
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-[9px] text-muted-foreground">
                         Driver
-                        <CircleDot className="size-3.5 text-[#314f69]" />
+                        <CircleDot className="size-3.5 text-foreground" />
                       </span>
                     </div>
 
                     {visibleSeats.length > 0 ? (
                       <div
-                        className="relative mx-auto w-full overflow-hidden rounded-lg bg-white"
+                        className="relative mx-auto w-full overflow-hidden rounded-lg bg-card"
                         style={{
                           aspectRatio: String(trip.seatLayout.canvasWidth) + " / " + String(trip.seatLayout.canvasHeight),
                         }}
@@ -531,12 +534,12 @@ export default function SeatSelectionPage({
                         ))}
                       </div>
                     ) : (
-                      <div className="rounded-lg bg-white px-4 py-10 text-center text-xs text-[#8290a0]">
+                      <div className="rounded-lg bg-card px-4 py-10 text-center text-xs text-muted-foreground">
                         No seats are configured for this level.
                       </div>
                     )}
                   </div>
-                  <p className="mt-3 text-center text-[10px] text-[#8b98a7]">
+                  <p className="mt-3 text-center text-[10px] text-muted-foreground">
                     {visibleSeats.length} seats on this level
                     {trip.seats.length !== visibleSeats.length
                       ? " · " + trip.seats.length + " total across all levels"
@@ -546,53 +549,53 @@ export default function SeatSelectionPage({
               </section>
 
               <aside className="lg:sticky lg:top-5">
-                <section className="rounded-xl border border-[#e6ebf0] bg-white p-4 shadow-[0_2px_8px_rgba(22,50,79,0.035)] sm:p-5">
-                  <div className="flex items-center justify-between border-b border-[#edf0f4] pb-3">
-                    <h2 className="text-sm font-semibold text-[#193650]">Booking Summary</h2>
-                    <span className="rounded-full bg-[#edf4ff] px-2.5 py-1 text-[10px] font-semibold text-[#355a78]">
+                <section className="rounded-xl border border-border bg-card p-4 shadow-[0_2px_8px_rgba(22,50,79,0.035)] sm:p-5">
+                  <div className="flex items-center justify-between border-b border-border pb-3">
+                    <h2 className="text-sm font-semibold text-foreground">Booking Summary</h2>
+                    <span className="rounded-full bg-brand-accent px-2.5 py-1 text-[10px] font-semibold text-brand-accent-foreground">
                       {selectedSeats.length} {selectedSeats.length === 1 ? "seat" : "seats"}
                     </span>
                   </div>
 
-                  <div className="space-y-3 border-b border-[#edf0f4] py-4">
+                  <div className="space-y-3 border-b border-border py-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-2">
-                        <span className="mt-1 size-2 shrink-0 rounded-full border-2 border-[#0d9488] bg-white" />
+                        <span className="mt-1 size-2 shrink-0 rounded-full border-2 border-brand-teal bg-card" />
                         <div className="min-w-0">
-                          <p className="text-[10px] text-[#8794a3]">Boarding Point</p>
-                          <p className="text-[11px] font-medium text-[#354b60]">
+                          <p className="text-[10px] text-muted-foreground">Boarding Point</p>
+                          <p className="text-[11px] font-medium text-foreground">
                             {trip.boarding.locationName}
                           </p>
                         </div>
                       </div>
-                      <p className="shrink-0 pt-1 text-[10px] font-semibold tabular-nums text-[#40566b]">
+                      <p className="shrink-0 pt-1 text-[10px] font-semibold tabular-nums text-foreground">
                         {formatTime(trip.boarding.departureAt)}
                       </p>
                     </div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-2">
-                        <MapPin className="mt-0.5 size-3 shrink-0 text-[#516b82]" />
+                        <MapPin className="mt-0.5 size-3 shrink-0 text-muted-foreground" />
                         <div className="min-w-0">
-                          <p className="text-[10px] text-[#8794a3]">Dropping Point</p>
-                          <p className="text-[11px] font-medium text-[#354b60]">
+                          <p className="text-[10px] text-muted-foreground">Dropping Point</p>
+                          <p className="text-[11px] font-medium text-foreground">
                             {trip.dropping.locationName}
                           </p>
                         </div>
                       </div>
-                      <p className="shrink-0 pt-1 text-[10px] font-semibold tabular-nums text-[#40566b]">
+                      <p className="shrink-0 pt-1 text-[10px] font-semibold tabular-nums text-foreground">
                         {formatTime(trip.dropping.arrivalAt)}
                       </p>
                     </div>
                   </div>
 
-                  <div className="border-b border-[#edf0f4] py-4">
+                  <div className="border-b border-border py-4">
                     <div className="mb-2 flex items-center justify-between">
-                      <h3 className="text-[11px] font-medium text-[#334a60]">Selected Seats</h3>
+                      <h3 className="text-[11px] font-medium text-foreground">Selected Seats</h3>
                       {selectedSeats.length > 0 ? (
                         <button
                           type="button"
                           onClick={() => setSelectedSeatIds([])}
-                          className="text-[10px] font-medium text-[#718194] transition hover:text-[#16324f]"
+                          className="text-[10px] font-medium text-muted-foreground transition hover:text-foreground"
                         >
                           Clear all
                         </button>
@@ -606,25 +609,25 @@ export default function SeatSelectionPage({
                         {selectedSeats.map((seat) => (
                           <div
                             key={seat.seatId}
-                            className="flex items-center justify-between gap-3 rounded-md border border-[#e9edf2] bg-[#f9fafc] px-2.5 py-2"
+                            className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted px-2.5 py-2"
                           >
                             <div className="flex min-w-0 items-center gap-2">
-                              <span className="rounded bg-[#eaf1fb] px-1.5 py-1 text-[10px] font-semibold text-[#315675]">
+                              <span className="rounded bg-brand-accent px-1.5 py-1 text-[10px] font-semibold text-brand-accent-foreground">
                                 {seat.label}
                               </span>
-                              <span className="truncate text-[10px] text-[#627489]">
+                              <span className="truncate text-[10px] text-muted-foreground">
                                 {CATEGORY_LABELS[seat.category]}
                               </span>
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
-                              <span className="text-[10px] font-medium tabular-nums text-[#40566b]">
+                              <span className="text-[10px] font-medium tabular-nums text-foreground">
                                 {formatMoney(getSeatFare(seat, trip))}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => toggleSeat(seat)}
                                 aria-label={"Remove seat " + seat.label}
-                                className="rounded p-0.5 text-[#8794a3] transition hover:bg-[#edf1f5] hover:text-[#334a60]"
+                                className="rounded p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
                               >
                                 <X className="size-3" />
                               </button>
@@ -636,23 +639,23 @@ export default function SeatSelectionPage({
                   </div>
 
                   <div className="space-y-2 py-4 text-[11px]">
-                    <div className="flex items-center justify-between gap-3 text-[#718194]">
+                    <div className="flex items-center justify-between gap-3 text-muted-foreground">
                       <span>
                         Base fare ({selectedSeats.length} × {formatMoney(trip.baseFarePaisa)})
                       </span>
-                      <span className="font-medium tabular-nums text-[#40566b]">
+                      <span className="font-medium tabular-nums text-foreground">
                         {formatMoney(selectedBaseFarePaisa)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-3 text-[#718194]">
+                    <div className="flex items-center justify-between gap-3 text-muted-foreground">
                       <span>Category adjustment</span>
-                      <span className="font-medium tabular-nums text-[#40566b]">
+                      <span className="font-medium tabular-nums text-foreground">
                         {formatMoney(selectedAdjustmentPaisa)}
                       </span>
                     </div>
-                    <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#edf0f4] pt-3">
-                      <span className="font-semibold text-[#2d4359]">Total Payable</span>
-                      <span className="text-xl font-bold tabular-nums text-[#16324f]">
+                    <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
+                      <span className="font-semibold text-foreground">Total Payable</span>
+                      <span className="text-xl font-bold tabular-nums text-foreground">
                         {formatMoney(totalPaisa)}
                       </span>
                     </div>
@@ -662,13 +665,13 @@ export default function SeatSelectionPage({
                     type="button"
                     disabled={selectedSeats.length === 0}
                     onClick={continueToPassengerDetails}
-                    className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[#16324f] px-4 text-xs font-semibold text-white transition hover:bg-[#214665] disabled:cursor-not-allowed disabled:bg-[#9baaba] disabled:text-white"
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-xs font-semibold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-white"
                   >
                     Continue <ArrowRight className="size-4" />
                   </button>
                 </section>
 
-                <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#e7ebf0] bg-white px-3 py-2.5 text-[10px] leading-4 text-[#8290a0]">
+                <div className="mt-3 flex items-start gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-[10px] leading-4 text-muted-foreground">
                   <Info className="mt-0.5 size-3 shrink-0" />
                   Seat availability can change until your booking is submitted.
                 </div>
@@ -677,24 +680,7 @@ export default function SeatSelectionPage({
           </>
         )}
       </main>
-
-      <footer className="border-t border-[#e8edf2] bg-white">
-        <div className="mx-auto flex max-w-[1160px] flex-col gap-3 px-4 py-4 text-[10px] text-[#8592a1] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-7">
-          <Link href="/" className="flex items-center gap-2 text-[#28435c]">
-            <span className="flex size-7 items-center justify-center rounded-md bg-[#16324f] text-white">
-              <BusFront className="size-4" />
-            </span>
-            <span className="font-semibold">TransitFlow</span>
-          </Link>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            <a href="#about" className="transition hover:text-[#16324f]">About</a>
-            <a href="#help" className="transition hover:text-[#16324f]">Contact</a>
-            <a href="#terms" className="transition hover:text-[#16324f]">Terms &amp; Conditions</a>
-            <a href="#privacy" className="transition hover:text-[#16324f]">Privacy Policy</a>
-          </div>
-          <p>© {new Date().getFullYear()} TransitFlow. All rights reserved.</p>
-        </div>
-      </footer>
+      <GlobalFooter />
     </div>
   );
 }
