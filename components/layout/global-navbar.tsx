@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import {
   BusFront,
+  Building2,
   ChevronDown,
   LogOut,
   Menu,
@@ -45,6 +46,7 @@ export default function GlobalNavbar() {
   const navbarRef = useRef<HTMLElement>(null)
 
   const isAuthenticated = Boolean(session?.user)
+  const isPassengerAccount = session?.user?.role === "PASSENGER"
   const isDark = mounted && resolvedTheme === "dark"
 
   function toggleTheme() {
@@ -243,6 +245,17 @@ export default function GlobalNavbar() {
                     <Ticket className="size-3.5" />
                     My Bookings
                   </Link>
+                  {isPassengerAccount ? (
+                    <Link
+                      href="/operator/application"
+                      role="menuitem"
+                      onClick={closeMenus}
+                      className="flex min-h-10 items-center gap-2.5 px-4 text-xs text-muted-foreground transition hover:bg-background hover:text-foreground focus-visible:bg-background focus-visible:outline-none"
+                    >
+                      <Building2 className="size-3.5" />
+                      Operator application
+                    </Link>
+                  ) : null}
                   {signOutError ? (
                     <p
                       role="alert"
@@ -362,6 +375,18 @@ export default function GlobalNavbar() {
                 <span className="size-1.5 rounded-full bg-brand-teal" />
               ) : null}
             </Link>
+            {isPassengerAccount ? (
+              <Link
+                href="/operator/application"
+                onClick={closeMenus}
+                className={mobileLinkClass(pathname.startsWith("/operator/"))}
+              >
+                Operator application
+                {pathname.startsWith("/operator/") ? (
+                  <span className="size-1.5 rounded-full bg-brand-teal" />
+                ) : null}
+              </Link>
+            ) : null}
             <Link
               href="/#help"
               onClick={closeMenus}

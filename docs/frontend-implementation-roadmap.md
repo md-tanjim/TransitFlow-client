@@ -314,9 +314,32 @@ Admin location list supports search, city, district, division, type, status (ACT
 - Frontend and backend `git diff --check`: passed.
 - No backend code was changed for FE-3 and no commit was made as part of this stage.
 
+### FE-4 — Passenger Operator Onboarding and Invitation Acceptance UI
+
+**Frontend UI implemented; real email verification delivery remains an external prerequisite.**
+- Added `/operator/apply`: authenticated PASSENGER form for company name, registration number, business contact email/phone, city, area and optional street address. It preloads the latest application state, prevents a second submission while an application is PENDING/APPROVED/SUSPENDED, and permits a new submission after REJECTED (the backend preserves the rejected record).
+- Added `/operator/application`: status view for the latest application, including submitted details, PENDING/APPROVED/REJECTED/SUSPENDED messaging, review timestamp and rejection reason, with a reapply path after rejection.
+- Added `/invitations/[token]`: public token preview with company, invited email, membership role, current status and expiry. Handles invalid/expired/revoked/already accepted invitations.
+- Unauthenticated invitees can sign in or create an account, preserving the invitation URL as the safe callback. The global navbar now links signed-in PASSENGER accounts to their operator application status.
+- Acceptance is available only when the signed-in account is global PASSENGER, its email matches the invitation and the Better Auth session says `emailVerified === true`. The only payload sent to the acceptance endpoint is the invitation token; user ID, role, email and operator ID continue to be derived by the backend.
+- Unverified users get an explicit blocked state. No fake verification action or client-side bypass was added.
+
+**Remaining blocker:** the current backend Better Auth configuration has no email verification delivery callback/provider, and the current environment has no email provider credentials. Consequently, a newly signed-up unverified user cannot receive a verification link in this environment. The verified-account invitation acceptance path is implemented and covered by backend tests, but the complete real email verification journey cannot be exercised until a provider is configured.
+
+### FE-4 validation
+
+- Frontend TypeScript typecheck: passed.
+- Frontend ESLint: passed with no warnings after cleanup.
+- Next.js production build: passed; route table includes `/operator/apply`, `/operator/application` and `/invitations/[token]`.
+- HTTP checks for application submit/status routes, invitation preview route, sign-in and sign-up: 200. Backend health: 200.
+- Backend operator-registration uniqueness integration suite: 7/7 passed using dedicated `transitflow_hardening_test`.
+- Backend invitation acceptance integration suite: 22/22 passed using dedicated `transitflow_invitation_test`, including token preview/lookup, verified acceptance, unverified rejection without writes, email mismatch, role restrictions, expiry/revocation, multi-operator membership, concurrency and regression. The suite drops the isolated DB and checks production user/operator/invitation counts remain unchanged.
+- Frontend and backend `git diff --check`: passed.
+- No backend code changes or commits were made for FE-4. Existing unrelated backend worktree changes were preserved.
+
 ### Remaining frontend work
 
-1. Configure a real email verification sender/provider and verify the invitation registration/verification/acceptance flow.
-2. Build passenger operator application status and invitation preview/acceptance pages.
-3. Build the operator workspace selector (`/operator`) and operator dashboard/module pages.
-4. Complete the remaining cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.
+1. Configure a real Better Auth email verification sender/provider and test sign-up → email verification → invitation acceptance end to end. This requires provider credentials/configuration; do not weaken `emailVerified` enforcement.
+2. FE-5: build the operator workspace selector (`/operator`) and operator dashboard entry page using the existing authenticated memberships endpoint.
+3. FE-6 onward: operator fleet, routes/fares, schedules, trips, bookings and team modules.
+4. Complete cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.
