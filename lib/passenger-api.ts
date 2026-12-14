@@ -59,13 +59,12 @@ export interface PassengerSeat {
   seatId: string;
   label: string;
   category: PassengerSeatCategory;
+  level?: 2;
   position: {
     x: number;
     y: number;
     width: number;
     height: number;
-    rotation?: number;
-    level?: 1 | 2;
   };
   available: boolean;
 }

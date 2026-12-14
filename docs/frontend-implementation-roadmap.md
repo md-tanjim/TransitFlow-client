@@ -3,7 +3,7 @@
 **Created:** 2026-12-10  
 **Scope:** Frontend coverage for backend functionality implemented through Phase 6.4. Phase 7 (payments, ticket generation and cancellation) is explicitly out of scope.
 
-**Execution status:** FE-0 through FE-11 implemented. Real email verification delivery remains blocked on provider configuration; FE-12 integration and QA remains. See Section 9 for verified status and next work.
+**Execution status:** FE-0 through FE-12 implemented; cross-role API integration, security and regression QA passed. Real email verification delivery remains blocked on provider configuration, and authenticated browser walkthroughs across the roles remain a manual follow-up. Phase 7 is not started and requires explicit user approval.
 
 ## 1. Current frontend baseline
 
@@ -486,4 +486,45 @@ Admin location list supports search, city, district, division, type, status (ACT
 
 ### Remaining frontend work
 1. Configure a real Better Auth email verification sender/provider and test sign-up → email verification → invitation acceptance end to end. This requires provider credentials/configuration; do not weaken `emailVerified` enforcement.
-2. Complete cross-role, responsive, security and regression QA in FE-12 before starting Phase 7.
+2. Complete an authenticated browser walkthrough for Owner, Manager, Counter Agent, PASSENGER and PLATFORM_ADMIN when appropriate test accounts and the email-verification prerequisite are available. The FE-12 API integration coverage passed, but a full signed-in UI walkthrough was not performed.
+
+
+### FE-12 — Cross-role Integration, Security, Responsive and Regression QA
+
+**Completed 2026-12-10.** The existing frontend permission model and backend membership/role enforcement were reviewed and validated. No application source-code changes were required during this QA pass.
+
+#### Authorization matrix reviewed
+- OPERATOR_OWNER and OPERATOR_MANAGER can manage buses, routes/fares, schedules and trips, and read/create operator bookings.
+- COUNTER_AGENT can read buses, routes, schedules and trips and read/create counter bookings, but cannot mutate those operational resources.
+- OPERATOR_OWNER alone can manage company staff and invitations. Staff removal is scoped to one operator membership.
+- PASSENGER can use passenger journeys, operator application/membership discovery and eligible invitation acceptance. PLATFORM_ADMIN can use platform-admin routes but does not receive operator access without an active company membership.
+- Invitation acceptance remains restricted to an authenticated, email-verified PASSENGER whose account email matches the invitation.
+
+#### Validation results
+- Frontend typecheck, ESLint and Next.js production build: passed. All implemented operator, booking, team, invitation, passenger and admin routes are present in the build output.
+- Backend TypeScript build: passed.
+- Default backend test run: 158 passed, 0 failed, 133 DB-gated tests skipped by default. All 14 DB integration files were then run sequentially with `TRANSITFLOW_DB_TESTS=1`: 133 passed, 0 failed, 0 skipped. **Combined: 291 passed, 0 failed.**
+- Database-backed coverage included admin application review; company memberships; bus, route/location, schedule and trip operations; booking and segment-seat inventory; staff management; invitation creation/revocation/acceptance and security; passenger search; and index/uniqueness/concurrency checks. Invitation acceptance/management suites sharing a DB were run sequentially. Dedicated test database and production-count safety checks completed successfully.
+- Frontend HTTP smoke: /operator, representative operator dashboard/bookings/team/invitations routes and /admin returned 200. Backend /api/health returned 200. Unauthenticated membership, bus, staff, invitation and admin-operator APIs returned 401.
+- Responsive check: Chrome mobile emulation at 390×844 measured sign-in and sign-up document/body widths at 390px with no horizontal overflow; each auth card stayed within the viewport. Responsive Tailwind breakpoints and overflow handling were reviewed across operator components.
+- `git diff --check` passed in both repositories. No commits were made; existing backend worktree changes were preserved.
+
+#### Known follow-ups (not FE-12 test failures)
+- No full authenticated browser walkthrough was performed for separate Owner, Manager, Counter Agent, PASSENGER and PLATFORM_ADMIN sessions. HTTP route checks do not prove signed-in UI behavior.
+- Better Auth email verification sender/provider configuration remains outstanding. End-to-end sign-up → verification → invitation acceptance cannot be completed until real provider credentials are supplied. Keep the backend `emailVerified === true` acceptance rule intact.
+- FE-12 did not change application source code or add dependencies. The only frontend worktree modification is this roadmap documentation update; pre-existing backend modifications remain untouched.
+- Phase 7 remains out of scope and must not begin until the user explicitly approves it.
+
+
+### Compact Bus + Trip seat schema refactor — completed 2026-12-10
+
+The approved database refactor is implemented alongside the current operator and passenger frontend contracts.
+
+- MongoDB Bus `seatLayout` and Trip `seatLayoutSnapshot` store only compact seat definitions: `id`, `label`, `category`, optional root-level `level: 2`. Level 1 is the default.
+- Backend generates the current 2+aisle+2 geometry and canvas dimensions when serializing Bus/Trip responses and passenger seat availability. Existing UI still receives `position` and canvas dimensions, but they are not persisted.
+- Passenger seat-selection API type uses root-level `level?: 2`; rotation/position-level removed.
+- Passenger trip search returns derived `seatCapacity`, not a full layout snapshot.
+- Bus amenities are now a fixed enum with checkbox controls instead of arbitrary free text.
+- Migration utility: `npm run migrate:compact-seat-layout` (dry-run by default; `npm run migrate:compact-seat-layout -- --apply` to write). It is restricted to the `transitflow` development database and idempotent.
+- Migration applied to 1 Bus and 13 Trips; all 40 seats retained. Wi-Fi normalized to `WIFI`, unknown/duplicate amenities dropped. Follow-up dry-run showed no further updates. No backup was created per user instruction.
+- Backend build and frontend typecheck, lint and production build passed; backend default tests 159/159 passed; database integration coverage 133/133 passed across all 14 suites.

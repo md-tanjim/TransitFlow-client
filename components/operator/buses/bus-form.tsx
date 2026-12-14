@@ -7,9 +7,20 @@ import { ArrowLeft, LoaderCircle, Plus, Save } from "lucide-react";
 
 import SeatLayoutEditor, { type BusSeat } from "@/components/operator/buses/seat-layout-editor";
 import { ApiError } from "@/lib/api-client";
+import { BUS_AMENITY_OPTIONS } from "@/lib/bus-amenities";
+import {
+  BUS_SEAT_BOTTOM_PADDING,
+  BUS_SEAT_CANVAS_SIZE,
+  BUS_SEAT_HEIGHT,
+  BUS_SEAT_MAX_CANVAS_HEIGHT,
+  BUS_SEAT_WIDTH,
+  getAutoSeatPosition,
+  normalizeBusSeatPositions,
+} from "@/lib/operator-seat-layout";
 import {
   createOperatorBus,
   updateOperatorBus,
+  type BusAmenity,
   type OperatorBusSummary,
 } from "@/lib/operator-api";
 
@@ -18,21 +29,14 @@ const labelClass = "text-xs font-medium text-foreground";
 const sectionClass = "rounded-xl border border-border bg-card p-4 sm:p-5";
 
 function createStarterSeats(): BusSeat[] {
-  return [
-    { id: "S1", label: "1", category: "STANDARD", position: { x: 110, y: 130, width: 120, height: 90 } },
-    { id: "S2", label: "2", category: "STANDARD", position: { x: 290, y: 130, width: 120, height: 90 } },
-    { id: "S3", label: "3", category: "STANDARD", position: { x: 110, y: 300, width: 120, height: 90 } },
-    { id: "S4", label: "4", category: "STANDARD", position: { x: 290, y: 300, width: 120, height: 90 } },
-  ];
-}
-
-function parseAmenities(value: string) {
-  const seen = new Set<string>();
-  return value.split(/[\n,]/).map((item) => item.trim()).filter((item) => {
-    const key = item.toLowerCase();
-    if (!item || seen.has(key)) return false;
-    seen.add(key);
-    return true;
+  return Array.from({ length: 4 }, (_, index) => {
+    const id = "A" + (index + 1);
+    return {
+      id,
+      label: id,
+      category: "STANDARD" as const,
+      position: getAutoSeatPosition(index),
+    };
   });
 }
 
@@ -56,18 +60,15 @@ function validateSeats(seats: BusSeat[]): string | null {
     ids.add(id.toLowerCase());
     labels.add(label.toLowerCase());
 
-    const { x, y, width, height, rotation, level } = seat.position;
-    if (![x, y, width, height].every(Number.isInteger) || x < 0 || x > 999 || y < 0 || y > 999 || width < 1 || width > 1000 || height < 1 || height > 1000) {
-      return "Seat " + label + ": position and dimensions must be valid whole numbers within the 1000 × 1000 canvas.";
+    const { x, y, width, height } = seat.position;
+    if (![x, y, width, height].every(Number.isInteger) || x < 0 || x >= BUS_SEAT_CANVAS_SIZE || y < 0 || width !== BUS_SEAT_WIDTH || height !== BUS_SEAT_HEIGHT) {
+      return "Seat " + label + ": the automatically generated seat layout is invalid.";
     }
-    if (x + width > 1000 || y + height > 1000) {
-      return "Seat " + label + ": the seat must fit inside the 1000 × 1000 canvas.";
+    if (x + width > BUS_SEAT_CANVAS_SIZE || y + height + BUS_SEAT_BOTTOM_PADDING > BUS_SEAT_MAX_CANVAS_HEIGHT) {
+      return "Seat " + label + ": the automatically generated seat does not fit inside the layout.";
     }
-    if (rotation !== undefined && (!Number.isInteger(rotation) || rotation < 0 || rotation > 359)) {
-      return "Seat " + label + ": rotation must be between 0 and 359 degrees.";
-    }
-    if (level !== undefined && level !== 1 && level !== 2) {
-      return "Seat " + label + ": deck level must be 1 or 2.";
+    if (seat.level !== undefined && seat.level !== 2) {
+      return "Seat " + label + ": only the upper deck needs an explicit level.";
     }
   }
 
@@ -79,14 +80,7 @@ function seatPayload(seats: BusSeat[]) {
     id: seat.id.trim(),
     label: seat.label.trim(),
     category: seat.category,
-    position: {
-      x: seat.position.x,
-      y: seat.position.y,
-      width: seat.position.width,
-      height: seat.position.height,
-      ...(seat.position.rotation !== undefined ? { rotation: seat.position.rotation } : {}),
-      ...(seat.position.level !== undefined ? { level: seat.position.level } : {}),
-    },
+    ...(seat.level !== undefined ? { level: seat.level } : {}),
   }));
 }
 
@@ -108,9 +102,11 @@ export default function BusForm({
   const [vehicleType, setVehicleType] = useState<OperatorBusSummary["vehicleType"]>(initialBus?.vehicleType ?? "COACH");
   const [serviceType, setServiceType] = useState<OperatorBusSummary["serviceType"]>(initialBus?.serviceType ?? "NON_AC");
   const [status, setStatus] = useState<"ACTIVE" | "MAINTENANCE">(initialBus?.status === "MAINTENANCE" ? "MAINTENANCE" : "ACTIVE");
-  const [amenitiesText, setAmenitiesText] = useState(initialBus?.amenities.join(", ") ?? "");
+  const [amenities, setAmenities] = useState<BusAmenity[]>(initialBus?.amenities ?? []);
   const [notes, setNotes] = useState(initialBus?.notes ?? "");
-  const [seats, setSeats] = useState<BusSeat[]>(() => initialBus?.seatLayout.seats ?? createStarterSeats());
+  const [seats, setSeats] = useState<BusSeat[]>(() =>
+    normalizeBusSeatPositions(initialBus?.seatLayout.seats ?? createStarterSeats()),
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -144,12 +140,6 @@ export default function BusForm({
       return;
     }
 
-    const amenities = parseAmenities(amenitiesText);
-    if (amenities.length > 20 || amenities.some((item) => item.length < 2 || item.length > 40)) {
-      setError("Enter up to 20 amenities. Each amenity must be 2–40 characters.");
-      return;
-    }
-
     const seatError = validateSeats(seats);
     if (seatError) {
       setError(seatError);
@@ -157,7 +147,14 @@ export default function BusForm({
     }
 
     const normalizedSeats = seatPayload(seats);
-    const layoutChanged = !initialBus || JSON.stringify(normalizedSeats) !== JSON.stringify(initialBus.seatLayout.seats);
+    const initialSeatDefinitions = initialBus?.seatLayout.seats.map((seat) => ({
+      id: seat.id,
+      label: seat.label,
+      category: seat.category,
+      ...(seat.level !== undefined ? { level: seat.level } : {}),
+    }));
+    const layoutChanged =
+      !initialBus || JSON.stringify(normalizedSeats) !== JSON.stringify(initialSeatDefinitions);
 
     const basePayload = {
       registrationNumber: normalizedRegistration,
@@ -217,7 +214,7 @@ export default function BusForm({
         <p className="mt-1.5 max-w-2xl text-xs leading-5 text-muted-foreground">
           {isEditing
             ? "Update this vehicle's fleet record and seat layout. Existing trip assignments use saved trip snapshots."
-            : "Register a vehicle and define the seat identifiers and positions that passenger booking will use."}
+            : "Register a vehicle and define the seat identifiers, labels and categories used during passenger booking."}
         </p>
       </div>
 
@@ -255,10 +252,30 @@ export default function BusForm({
               </select>
             </label>
           ) : null}
-          <label className={labelClass + (initialBus ? "" : " sm:col-span-2")}>Amenities
-            <input value={amenitiesText} onChange={(event) => setAmenitiesText(event.target.value)} placeholder="Wi-Fi, USB charging, reading light" className={inputClass} disabled={isSaving} />
-            <span className="mt-1 block text-[10px] font-normal text-muted-foreground">Separate with commas. Up to 20 distinct items, each 2–40 characters.</span>
-          </label>
+          <div className={labelClass + (initialBus ? "" : " sm:col-span-2")}>
+            <span>Amenities</span>
+            <p className="mt-1 text-[10px] font-normal text-muted-foreground">Select the facilities available on this bus.</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {BUS_AMENITY_OPTIONS.map((option) => (
+                <label key={option.value} className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={amenities.includes(option.value)}
+                    onChange={(event) => {
+                      setAmenities((current) =>
+                        event.target.checked
+                          ? [...current, option.value]
+                          : current.filter((item) => item !== option.value),
+                      );
+                    }}
+                    disabled={isSaving}
+                    className="size-3.5 accent-primary"
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+          </div>
           <label className={labelClass + " sm:col-span-2"}>Internal notes
             <textarea rows={3} maxLength={500} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Optional fleet notes" className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/15 disabled:opacity-60" disabled={isSaving} />
           </label>

@@ -61,6 +61,15 @@ export function hasOperatorPermission(
   return permissions.includes(permission);
 }
 
+export type BusAmenity =
+  | "WIFI"
+  | "USB_CHARGING"
+  | "READING_LIGHT"
+  | "BLANKET"
+  | "WATER_BOTTLE"
+  | "ENTERTAINMENT"
+  | "TOILET";
+
 export interface OperatorBusSummary {
   id: string;
   operatorId: string;
@@ -69,16 +78,16 @@ export interface OperatorBusSummary {
   vehicleType: "COACH" | "MINIBUS" | "DOUBLE_DECKER";
   serviceType: "AC" | "NON_AC" | "MIXED";
   status: "ACTIVE" | "MAINTENANCE" | "INACTIVE";
-  amenities: string[];
+  amenities: BusAmenity[];
   seatLayout: {
-    version: number;
     canvasWidth: 1000;
-    canvasHeight: 1000;
+    canvasHeight: number;
     seats: Array<{
       id: string;
       label: string;
       category: "STANDARD" | "PREMIUM" | "SLEEPER";
-      position: { x: number; y: number; width: number; height: number; rotation?: number; level?: 1 | 2 };
+      level?: 2;
+      position: { x: number; y: number; width: number; height: number };
     }>;
   };
   capacity: number;
@@ -182,20 +191,18 @@ export interface OperatorTripStopSnapshot {
 }
 
 export interface OperatorTripSeatLayoutSnapshot {
-  version: number;
   canvasWidth: 1000;
-  canvasHeight: 1000;
+  canvasHeight: number;
   seats: Array<{
     id: string;
     label: string;
     category: "STANDARD" | "PREMIUM" | "SLEEPER";
+    level?: 2;
     position: {
       x: number;
       y: number;
       width: number;
       height: number;
-      rotation?: number;
-      level?: 1 | 2;
     };
   }>;
 }

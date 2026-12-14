@@ -142,7 +142,6 @@ function SeatButton({
         top: String((position.y / trip.seatLayout.canvasHeight) * 100) + "%",
         width: String((position.width / trip.seatLayout.canvasWidth) * 100) + "%",
         height: String((position.height / trip.seatLayout.canvasHeight) * 100) + "%",
-        transform: position.rotation ? "rotate(" + position.rotation + "deg)" : undefined,
       }}
     >
       <span className="block max-w-full truncate text-[clamp(8px,1.4vw,11px)] leading-tight font-semibold">
@@ -276,7 +275,7 @@ export default function SeatSelectionPage({
         setSelectedSeatIds([]);
         setActiveLevel(
           result.seats.length > 0
-            ? Math.min(...result.seats.map((seat) => seat.position.level ?? 1))
+            ? Math.min(...result.seats.map((seat) => seat.level ?? 1))
             : 1,
         );
         setError(null);
@@ -306,7 +305,7 @@ export default function SeatSelectionPage({
   const levels = useMemo(() => {
     if (!trip) return [1];
     return Array.from(
-      new Set(trip.seats.map((seat) => seat.position.level ?? 1)),
+      new Set(trip.seats.map((seat) => seat.level ?? 1)),
     ).sort((a, b) => a - b);
   }, [trip]);
 
@@ -317,7 +316,7 @@ export default function SeatSelectionPage({
       : 0;
   const totalPaisa = selectedBaseFarePaisa + selectedAdjustmentPaisa;
   const visibleSeats = trip
-    ? trip.seats.filter((seat) => (seat.position.level ?? 1) === activeLevel)
+    ? trip.seats.filter((seat) => (seat.level ?? 1) === activeLevel)
     : [];
 
   function toggleSeat(seat: PassengerSeat) {

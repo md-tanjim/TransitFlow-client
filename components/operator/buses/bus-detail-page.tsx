@@ -201,7 +201,6 @@ export default function BusDetailPage() {
           <div><dt className="text-[10px] text-muted-foreground">Vehicle type</dt><dd className="mt-1 text-xs font-semibold text-foreground">{vehicleLabel(bus.vehicleType)}</dd></div>
           <div><dt className="text-[10px] text-muted-foreground">Service type</dt><dd className="mt-1 text-xs font-semibold text-foreground">{serviceLabel(bus.serviceType)}</dd></div>
           <div><dt className="text-[10px] text-muted-foreground">Capacity</dt><dd className="mt-1 text-xs font-semibold text-foreground">{bus.seatLayout.seats.length} seats</dd></div>
-          <div><dt className="text-[10px] text-muted-foreground">Seat layout version</dt><dd className="mt-1 text-xs font-semibold text-foreground">v{bus.seatLayout.version}</dd></div>
           <div><dt className="text-[10px] text-muted-foreground">Created</dt><dd className="mt-1 text-xs font-medium text-foreground">{formatDate(bus.createdAt)}</dd></div>
           <div><dt className="text-[10px] text-muted-foreground">Last updated</dt><dd className="mt-1 text-xs font-medium text-foreground">{formatDate(bus.updatedAt)}</dd></div>
           <div><dt className="text-[10px] text-muted-foreground">Created by</dt><dd className="mt-1 truncate text-xs font-medium text-foreground">{bus.createdBy}</dd></div>
